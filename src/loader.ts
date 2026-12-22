@@ -24,6 +24,8 @@ export const DEFAULT_FONTS: readonly string[] = [
   '700 1em "Dancing Script"',
   '400 1em "Be Vietnam Pro"',
   '600 1em "Be Vietnam Pro"',
+  // Card wishes (plan 15), self-hosted via @fontsource/patrick-hand in src/cards/card-overlay.css.
+  '400 1em "Patrick Hand"',
 ];
 
 export interface GroupProgress {

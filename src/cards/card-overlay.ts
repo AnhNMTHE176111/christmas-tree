@@ -1,3 +1,4 @@
+import './card-overlay.css';
 import gsap from 'gsap';
 import {
   assetUrl,
@@ -11,6 +12,9 @@ import { classifySwipe } from '@/interaction/gestures';
 import type { CardContent } from '@/types';
 import { ICONS } from '@/ui/icons';
 import { cardNumberLabel, cardPagerLabel, STRINGS } from '@/ui/strings';
+import { charmsFor, type ResolvedCharm } from './card-charms';
+import { shouldShowTitle } from './card-title';
+import { charmArtSvg, charmArtTop, keychainHardwareSvg } from './charm-svgs';
 
 export interface CardOverlayView {
   card: CardContent;
@@ -53,6 +57,7 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
     <div class="card-overlay__backdrop"></div>
     <div class="card-confetti" aria-hidden="true"></div>
     <article class="card-panel">
+      <div class="card-charms card-charms--edge" aria-hidden="true"></div>
       <header class="card-panel__header">
         <span class="card-panel__number" id="card-number"></span>
         <button type="button" class="icon-btn card-panel__close" data-testid="card-close" aria-label="${STRINGS.cardClose}">${ICONS.close}</button>
@@ -60,6 +65,7 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
       <div class="card-panel__content">
         <figure class="card-panel__photo is-loading">
           <img data-testid="card-image" alt="" decoding="async" draggable="false" />
+          <div class="card-charms card-charms--photo" aria-hidden="true"></div>
         </figure>
         <div class="card-panel__text">
           <h2 class="card-panel__title" data-testid="card-title"></h2>
@@ -89,10 +95,17 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
   const page = q<HTMLElement>('.card-panel__page');
   const confetti = q<HTMLElement>('.card-confetti');
   const backdrop = q<HTMLElement>('.card-overlay__backdrop');
+  const edgeCharms = q<HTMLElement>('.card-charms--edge');
+  const photoCharms = q<HTMLElement>('.card-charms--photo');
 
   let open = false;
   let current: number | null = null;
   let transitioning = false;
+  let charmUid = 0;
+
+  // The loader preloads the handwriting face for Latin text (src/loader.ts DEFAULT_FONTS); also
+  // fetch its Vietnamese subset now so the first card never swaps fonts mid-read.
+  warmHandwriting();
 
   img.addEventListener('load', () => figure.classList.remove('is-loading'));
   img.addEventListener('error', () => figure.classList.remove('is-loading'));
@@ -107,7 +120,8 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
     panel.dataset.cardId = String(card.id);
     number.textContent = cardNumberLabel(card.id);
     title.textContent = card.title ?? '';
-    title.hidden = !card.title;
+    // Plan 15: no second "Thiệp số N" under the header.
+    title.hidden = !shouldShowTitle(card);
     message.textContent = card.message;
     const src = assetUrl(card.image);
     if (img.getAttribute('src') !== src) {
@@ -121,6 +135,24 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
     closeBtn.hidden = isTop;
     loveBtn.hidden = !isTop;
     q<HTMLElement>('.card-panel__text').scrollTop = 0;
+    renderCharms(charmsFor(card.id, isTop));
+  }
+
+  function renderCharms(charms: ResolvedCharm[]) {
+    let edge = '';
+    let photo = '';
+    for (const c of charms) {
+      const uid = `charm${++charmUid}`;
+      const vars = `--tilt:${c.tilt}deg;--delay:${c.delay}s;--period:${c.period}s;--art-top:${charmArtTop(c.charm)}`;
+      const cls = `charm charm--${c.style} charm--${c.position}`;
+      if (c.style === 'hang') {
+        edge += `<span class="${cls}" data-charm="${c.charm}" style="${vars}"><span class="charm__swing">${keychainHardwareSvg(uid)}${charmArtSvg(c.charm, 'hang', uid)}</span></span>`;
+      } else {
+        photo += `<span class="${cls}" data-charm="${c.charm}" style="${vars}">${charmArtSvg(c.charm, 'sticker', uid)}</span>`;
+      }
+    }
+    edgeCharms.innerHTML = edge;
+    photoCharms.innerHTML = photo;
   }
 
   function runConfetti() {
@@ -180,12 +212,12 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
               resolve();
             },
           })
-          .to(content, { opacity: 0, duration: half, ease: 'power2.in' })
+          .to([content, edgeCharms], { opacity: 0, duration: half, ease: 'power2.in' })
           .call(() => {
             render(view);
             if (view.isTop) runConfetti();
           })
-          .to(content, { opacity: 1, duration: half, ease: 'power2.out' });
+          .to([content, edgeCharms], { opacity: 1, duration: half, ease: 'power2.out' });
       });
     },
     close() {
@@ -249,3 +281,12 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
 
   return api;
 }
+
+/** Loads both subsets (Latin + Vietnamese) of the handwriting font; never throws. */
+function warmHandwriting() {
+  const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
+  if (!fonts || typeof fonts.load !== 'function') return;
+  fonts.load(HANDWRITING_FONT, 'Nguyệt thương những ấy').catch(() => undefined);
+}
+
+const HANDWRITING_FONT = '400 1em "Patrick Hand"';
