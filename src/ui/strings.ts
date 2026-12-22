@@ -5,6 +5,11 @@ export const STRINGS = {
     'Thiết bị của em chưa hiển thị được cây thông 3D. Em thử mở bằng Safari hoặc Chrome mới nhất nhé 🎄',
   // TODO(M5): start screen strings (plan 10)
 
+  // ---- Music (plan 08) ----
+  musicButton: 'Nhạc nền',
+  musicOnTitle: 'Đang phát nhạc · chạm để tắt',
+  musicOffTitle: 'Nhạc đang tắt · chạm để bật',
+
   // ---- Cards (plan 06) ----
   /** Small caption under the big number on the 3D card face. */
   cardFaceLabel: 'thiệp',
