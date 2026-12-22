@@ -34,12 +34,18 @@ export async function boot(page: Page, opts: BootOptions = {}): Promise<boolean>
   return waitReady(page, opts);
 }
 
+/**
+ * Default wait for `__xmas.ready`. CI runners render WebGL in software on shared cores and a cold
+ * boot (shader compiles, landmark ring, textures) has taken > 15 s there, so CI waits longer.
+ */
+export const READY_TIMEOUT_MS = process.env.CI ? 60_000 : 15_000;
+
 /** Wait for __xmas.ready (e.g. after page.reload()) and apply the standard test setup. */
 export async function waitReady(page: Page, opts: BootOptions = {}): Promise<boolean> {
   try {
     await expect
       .poll(() => page.evaluate(() => (window as Win).__xmas?.ready === true), {
-        timeout: opts.readyTimeoutMs ?? 15_000,
+        timeout: opts.readyTimeoutMs ?? READY_TIMEOUT_MS,
       })
       .toBe(true);
   } catch {
@@ -154,7 +160,7 @@ export async function skipIfNoWebGL(page: Page, testInfo: TestInfo, ready: boole
     const c = document.createElement('canvas');
     return !!(c.getContext('webgl2') || c.getContext('webgl'));
   });
-  const reason = `Scene not ready in 15 s on ${testInfo.project.name} (WebGL available: ${hasGL}).`;
+  const reason = `Scene not ready in ${READY_TIMEOUT_MS / 1000} s on ${testInfo.project.name} (WebGL available: ${hasGL}).`;
   if (testInfo.project.name === 'mobile-webkit') {
     console.log(`[skip] ${reason}`);
     testInfo.skip(true, reason);
