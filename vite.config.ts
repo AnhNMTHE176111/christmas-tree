@@ -45,6 +45,7 @@ export default defineConfig({
         'src/gifts/box-layout.ts',
         'src/gifts/tear-machine.ts',
         'src/scene/tree-shape.ts',
+        'src/scene/ornament-layout.ts',
         'src/interaction/camera-rig.ts',
         'src/ui/strings.ts',
         'src/ui/start-screen.ts',

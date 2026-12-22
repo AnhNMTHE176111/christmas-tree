@@ -114,6 +114,8 @@ function boot(): void {
   });
   app.root.add(cards3d.group);
   app.tick((dt, time) => cards3d.update(dt, time));
+  // Keep ornaments clear of the hanging cards (plan 14); also right when storage is unavailable.
+  world.ornaments.excludeCards(cards3d.placements());
   const burst = createStarBurst(app.shared);
   world.star.object.add(burst.object);
   // Start with card 1 facing the camera (plan 05).
@@ -243,6 +245,8 @@ function boot(): void {
       reset: () => {
         store.reset();
         cards.syncFromState();
+        // reset() re-seeds the card layout: move the ornament exclusions with it.
+        world.ornaments.excludeCards(cards3d.placements());
         giftBoxes.applyLayout(store.get().seed, cards3d.focusTargetOf(1).theta);
         gifts.syncFromState();
       },
