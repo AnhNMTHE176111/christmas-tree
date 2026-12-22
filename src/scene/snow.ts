@@ -15,12 +15,12 @@ import {
   SNOW_COUNT,
   SNOW_FALL_SPEED,
   SNOW_NEAR_COUNT,
-  SNOW_NEAR_SIZE,
   SNOW_SIZE,
 } from '@/config';
 import { randRange, seededRng } from '@/state/rng';
 import type { PerfTier } from '@/types';
 import type { SharedUniforms } from './app-scene';
+import { SNOW_NEAR_POLISH } from './polish-config';
 
 // Falling and swaying is done entirely on the GPU: zero CPU work and zero allocations per frame.
 const vertexShader = /* glsl */ `
@@ -130,8 +130,8 @@ export function createSnow(shared: SharedUniforms): SnowHandle {
   const near = makeLayer(
     shared,
     SNOW_NEAR_COUNT,
-    SNOW_NEAR_SIZE,
-    SNOW_ALPHA * 0.55,
+    SNOW_NEAR_POLISH.size,
+    SNOW_ALPHA * SNOW_NEAR_POLISH.alphaFactor,
     { minX: -3, maxX: 3, minY: -0.5, maxY: 6, minZ: 2.5, maxZ: 6.5 },
     SCENE_SEED + 202,
   );
