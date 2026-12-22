@@ -68,6 +68,8 @@ export interface AppAudio {
   toggleMuted(): boolean;
   isPlaying(): boolean;
   isUnlocked(): boolean;
+  /** Resolves once the BGM has loaded or failed (never rejects). Used by the preloader (plan 10). */
+  load(): Promise<void>;
   /** Bound function: pass `audio.sfx` straight to the cards/gifts flows. */
   sfx: SfxFn;
   /** Lower the BGM to {@link DUCK_LEVEL} for `ms`, then restore it. */
@@ -418,6 +420,18 @@ export function createAudio(music: MusicContent, opts: AudioOptions = {}): AppAu
         Math.max(0, ms),
       );
       emit();
+    },
+
+    load() {
+      if (disposed || bgmLoaded || bgmFailed || !bgm) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        const off = api.onChange((s) => {
+          if (s.bgmLoaded || s.bgmFailed) {
+            off();
+            resolve();
+          }
+        });
+      });
     },
 
     onChange(cb) {

@@ -3,7 +3,17 @@ import { version } from '../package.json';
 import { Controller } from '@/interaction/controller';
 import { Fog } from 'three';
 import { CameraRig } from '@/interaction/camera-rig';
-import { CAMERA_DEFAULT_DISTANCE, FOG_FAR, FOG_NEAR } from '@/config';
+import {
+  CAMERA_DEFAULT_DISTANCE,
+  CAMERA_DEFAULT_PITCH,
+  CAMERA_TARGET,
+  FOG_FAR,
+  FOG_NEAR,
+  INTRO_DISTANCE_FACTOR,
+  INTRO_PITCH,
+  INTRO_REDUCED_S,
+  INTRO_S,
+} from '@/config';
 import { Gestures } from '@/interaction/gestures';
 import { Picker } from '@/interaction/picker';
 import { createAppScene } from '@/scene/app-scene';
@@ -16,28 +26,14 @@ import { createStarBurst } from '@/cards/star-burst';
 import { createGiftBoxes } from '@/gifts/gift-boxes';
 import { createGiftsFlow } from '@/gifts/tear-flow';
 import { createStore, defaultStorage, handleResetQuery } from '@/state/store';
+import { createAudio } from '@/audio/audio';
+import { collectImageUrls, DEFAULT_FONTS, preloadAssets } from '@/loader';
+import { hasWebGL, showFallback } from '@/ui/fallback';
 import { createDragHint } from '@/ui/hint';
+import { createMusicButton } from '@/ui/music-button';
+import { createStartScreen } from '@/ui/start-screen';
 import { createToast } from '@/ui/toast';
-import { STRINGS } from '@/ui/strings';
 import type { GiftKind, PerfTier, SwipeDir } from '@/types';
-
-function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
-}
-
-/** Minimal fallback; plan 10 (M5) replaces this with the full fallback listing all wishes. */
-function showFallback(): void {
-  const el = document.createElement('div');
-  el.className = 'fallback';
-  el.dataset.testid = 'fallback';
-  el.textContent = STRINGS.webglFallback;
-  document.body.appendChild(el);
-}
 
 /** Block browser-level zoom gestures that ignore touch-action on some Safari versions (plan 01). */
 function lockBrowserGestures(): void {
@@ -65,14 +61,32 @@ function boot(): void {
 
   const canvas = document.getElementById('scene') as HTMLCanvasElement | null;
   if (!canvas || !hasWebGL()) {
-    showFallback();
+    showFallback({ cards: content.cards, recipientName: content.recipientName });
     return;
   }
 
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+  // ---- Audio (plan 08) + start screen (plan 10). The start screen takes over the static HTML
+  // markup right away so the progress bar is JS-driven while the scene is being built.
+  const audio = createAudio(content.music, { muted: store.get().muted });
+  const start = createStartScreen({
+    recipientName: content.recipientName,
+    credit: content.music.credit,
+    reducedMotion,
+    // Synchronous inside the tap's event handler: the only place iOS lets audio start.
+    onTap: () => void audio.unlock(),
+  });
+  // The jumpscare reveal ducks the music under its own scream (1.5 s scare + tail).
+  const sfx: typeof audio.sfx = (name, opts) => {
+    if (name === 'jumpscare') audio.duck(1800);
+    audio.sfx(name, opts);
+  };
+
   const app = createAppScene(canvas);
   const rig = new CameraRig(app.camera, app.root);
-  rig.setAutoRotate(!reducedMotion);
+  // Auto-rotate starts with the scene (after the start screen), not behind it.
+  rig.setAutoRotate(false);
   app.onResize(() => rig.handleResize());
   // Rig runs first each frame so every object sees the final camera of this frame.
   app.tick((dt) => rig.update(dt));
@@ -121,6 +135,7 @@ function boot(): void {
     toast,
     uiRoot,
     reducedMotion,
+    sfx,
   });
 
   // ---- Gift boxes (plan 07): ring starts at card 1's angle so one box is front-centre by default.
@@ -147,6 +162,13 @@ function boot(): void {
     tick: (cb) => app.tick(cb),
     root: app.root,
     reducedMotion: () => debugFlags?.reducedMotion ?? reducedMotion,
+    sfx,
+  });
+
+  // ---- Music toggle (plan 08): muted state persists in the store.
+  createMusicButton(uiRoot, audio, {
+    initialMuted: store.get().muted,
+    onToggle: (muted) => store.setMuted(muted),
   });
 
   // ---- First-visit hint "Kéo để xoay cây" (plan 03/05)
@@ -154,8 +176,68 @@ function boot(): void {
   controller.setHandlers({ onFirstDrag: () => hint?.dismiss() });
 
   const debug = attachDebug({ app, world, rig, gestures, picker, version, reducedMotion });
+  if (debug) debugFlags = debug.flags;
+
+  // ---- Start screen gate (plan 10)
+  let started = false;
+  let skipped = false;
+  const enterScene = () => {
+    if (started) return;
+    started = true;
+    rig.setAutoRotate(!reducedMotion);
+    cards.start();
+    hint?.schedule();
+  };
+  const toDefault = (duration: number) =>
+    rig.flyTo({
+      target: CAMERA_TARGET,
+      distance: rig.getDefaultDistance(),
+      pitch: CAMERA_DEFAULT_PITCH,
+      duration,
+      ease: 'power3.out',
+    });
+
+  // Render behind the start screen from now on: compiles shaders and keeps the canvas warm.
+  app.start();
+  // Intro start pose (far + as high as the rig allows), hidden by the start screen. A zero-duration
+  // tween applies instantly. Re-applied on every resize until the intro runs, because the rig's own
+  // resize handler re-fits (and clamps) the distance.
+  let introRunning = false;
+  app.onResize(() => {
+    if (started || skipped || introRunning) return;
+    void rig.flyTo({
+      distance: rig.getDefaultDistance() * INTRO_DISTANCE_FACTOR,
+      pitch: INTRO_PITCH,
+      duration: 0,
+    });
+  });
+
+  const loading = preloadAssets({
+    images: collectImageUrls(content),
+    fonts: DEFAULT_FONTS,
+    audio: () => audio.load(),
+    tasks: [
+      () => app.renderer.compileAsync(app.scene, app.camera).then(() => undefined),
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    ],
+    onProgress: (p) => start.setProgress(p),
+  }).then(() => {
+    start.enableStart();
+    // ready = scene built + preload done + frames rendered (the start screen may still show).
+    if (debug) debug.ready = true;
+  });
+
+  void (async () => {
+    await Promise.all([loading, start.waitForTap()]);
+    if (skipped) return;
+    await start.hide();
+    if (skipped) return;
+    introRunning = true;
+    await toDefault(reducedMotion ? INTRO_REDUCED_S : INTRO_S);
+    if (!skipped) enterScene();
+  })();
+
   if (debug) {
-    debugFlags = debug.flags;
     extendDebug({
       state: () => structuredClone(store.get()),
       reset: () => {
@@ -186,8 +268,16 @@ function boot(): void {
       },
       revealOpen: () => gifts.host.isShown(),
       giftsIdle: () => gifts.whenIdle(),
-      // TODO(M5): real start screen; until then there is nothing to skip.
-      skipStart: () => Promise.resolve(),
+      // Hide the start screen instantly, skip the intro, keep audio off (never unlock it).
+      skipStart: async () => {
+        skipped = true;
+        start.hideNow();
+        await loading;
+        await toDefault(0);
+        enterScene();
+      },
+      started: () => started,
+      audio: () => audio.snapshot(),
       openCard: async (id: number) => {
         await cards.whenIdle();
         if (cards.isOpen()) {
@@ -212,17 +302,6 @@ function boot(): void {
       starUnlocked: () => world.star.isUnlocked(),
       toast: (msg: string) => toast.show(msg),
     });
-  }
-
-  // TODO(M5): the start screen (plan 10) gates the experience here: preload assets with progress,
-  // wait for "Chạm để mở" (unlocks audio), then run the intro camera fly-in. Until then we boot
-  // straight into the scene.
-  app.start();
-  cards.start();
-  hint?.schedule();
-  if (debug) {
-    // Ready after the first frame has actually rendered (shaders compiled).
-    requestAnimationFrame(() => requestAnimationFrame(() => (debug.ready = true)));
   }
 }
 

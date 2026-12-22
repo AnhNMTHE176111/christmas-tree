@@ -4,6 +4,7 @@
  *
  * Image paths are relative to public/ and resolved with assetUrl() at runtime.
  */
+import { BGM_CREDIT, BGM_LOOP_END, BGM_LOOP_START } from './audio/bgm-credit';
 import type { CardContent, Content, GiftKind } from './types';
 
 // TODO(owner): replace placeholder photos (Lorem Picsum) and AI-written wishes with real ones.
@@ -160,10 +161,15 @@ export const content: Content = {
       image: '/images/gifts/chicken-feet.webp', // TODO(owner): real photo
     },
   ],
+  // Default track: "Jingle Bells Calm" – Kevin MacLeod, CC BY 4.0 (details in src/audio/bgm-credit.ts).
+  // TODO(owner): to use your own song, replace public/audio/bgm.mp3, write its credit here and set
+  // loopStart/loopEnd (seconds) to the part that should loop, or delete both to loop the whole file.
   music: {
-    src: '/audio/bgm.mp3', // TODO(owner): drop your own track here (M5 adds the default)
+    src: '/audio/bgm.mp3',
     volume: 0.5,
-    credit: 'Nhạc: Kevin MacLeod (incompetech.com) · CC BY 4.0', // TODO(M5): match the chosen track
+    loopStart: BGM_LOOP_START,
+    loopEnd: BGM_LOOP_END,
+    credit: BGM_CREDIT,
   },
 };
 

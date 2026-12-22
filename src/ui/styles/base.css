@@ -51,19 +51,3 @@ body {
   pointer-events: auto;
 }
 
-#start:empty {
-  display: none;
-}
-
-.fallback {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: calc(24px + var(--safe-top)) calc(24px + var(--safe-right))
-    calc(24px + var(--safe-bottom)) calc(24px + var(--safe-left));
-  text-align: center;
-  line-height: 1.6;
-  background: linear-gradient(var(--bg-deep), var(--bg-horizon));
-}

@@ -166,6 +166,18 @@ export const AUTO_ROTATE_IDLE_S = 4;
 export const AUTO_ROTATE_EASE_S = 1;
 export const CAMERA_FLY_S = 1.0;
 
+// ---------- Intro fly-in after the start screen (plan 10) ----------
+/**
+ * Plan 10 says "from distance 12" — that was 12 / 7.2 ≈ 1.67× the designed default distance. The
+ * default is now fitted to the viewport (≈ 12.2 on a 430×932 phone), so the intro starts at a
+ * multiple of the fitted default instead; 1.45× keeps the tree out of the thickest fog.
+ */
+export const INTRO_DISTANCE_FACTOR = 1.45;
+/** "pitch .4" in plan 10, clamped by the rig to PITCH_MAX. */
+export const INTRO_PITCH = PITCH_MAX;
+export const INTRO_S = 2;
+export const INTRO_REDUCED_S = 0.3;
+
 // ---------- Gestures (plan 05) ----------
 export const DRAG_THRESHOLD_PX = 6;
 export const TAP_MAX_MS = 250;
