@@ -1,10 +1,14 @@
 import gsap from 'gsap';
 import {
   assetUrl,
+  CARD_FLIP_S,
   CARD_FLY_S,
   CARD_FOCUS_DISTANCE,
   CARD_FOCUS_LOOK_BELOW,
   CARD_OVERLAY_AT,
+  CARD_OVERLAY_IN_S,
+  CARD_REAPPEAR_AT,
+  CARD_REAPPEAR_S,
   CARD_RESTORE_S,
   CARD_SWITCH_FLY_S,
   STAR_BLOOM_SCALE,
@@ -206,6 +210,9 @@ export function createCardsFlow(deps: CardsFlowDeps): CardsFlow {
         await delay(dur * CARD_OVERLAY_AT);
         sfx('card-open');
         const shown = overlay.open(viewOf(id));
+        // The flipped card would sit huge behind the panel (striped back filling the top half):
+        // let it dissolve while the panel rises, so the panel + softly blurred tree are the focus.
+        cards3d.setHidden(id, true, CARD_OVERLAY_IN_S);
         markViewed(id);
         await Promise.all([fly, shown]);
       });
@@ -242,7 +249,11 @@ export function createCardsFlow(deps: CardsFlowDeps): CardsFlow {
         await overlay.close();
         openId = null;
         if (id === TOP_CARD_ID) bloomStar(false);
-        else if (id !== null) void cards3d.setOpen(id, false);
+        else if (id !== null) {
+          void cards3d.setOpen(id, false);
+          // Fade back in once the flip is past edge-on, so the striped back barely shows.
+          cards3d.setHidden(id, false, CARD_REAPPEAR_S, CARD_FLIP_S * CARD_REAPPEAR_AT);
+        }
         await rig.restoreDefault(flyS(CARD_RESTORE_S));
         controller.setOverlayOpen(false);
         // Celebrate after the reader closes the 9th card, not on top of it.
@@ -257,7 +268,10 @@ export function createCardsFlow(deps: CardsFlowDeps): CardsFlow {
         const count = store.isTopUnlocked() ? TOP_CARD_ID : HANGING_CARD_COUNT;
         const to = ((from - 1 + step + count) % count) + 1;
         openId = to;
-        void cards3d.setOpen(from, false);
+        if (from !== TOP_CARD_ID) {
+          void cards3d.setOpen(from, false);
+          cards3d.setHidden(from, false, CARD_REAPPEAR_S, CARD_FLIP_S * CARD_REAPPEAR_AT);
+        }
         const dur = flyS(CARD_SWITCH_FLY_S);
         let fly: Promise<void>;
         if (to === TOP_CARD_ID) {
@@ -267,6 +281,7 @@ export function createCardsFlow(deps: CardsFlowDeps): CardsFlow {
         } else {
           fly = flyToCard(to, dur);
           void cards3d.setOpen(to, true);
+          cards3d.setHidden(to, true, dur * 0.6);
         }
         sfx('card-open');
         const swapped = overlay.swap(viewOf(to));
@@ -288,6 +303,7 @@ export function createCardsFlow(deps: CardsFlowDeps): CardsFlow {
 
     syncFromState() {
       cancelReturn();
+      cards3d.showAll();
       cards3d.applyLayout(store.get().seed);
       cards3d.setViewed(store.get().viewedCards);
       void star.setUnlocked(store.isTopUnlocked(), false);

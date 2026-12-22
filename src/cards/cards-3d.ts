@@ -165,6 +165,15 @@ export interface Cards3DHandle {
   placements(): readonly CardPlacement[];
   /** Open: scale up + flip 180°. Close: back to rest. */
   setOpen(id: number, open: boolean, duration?: number): Promise<void>;
+  /**
+   * Fade one card out of (or back into) the scene. Used while its reading overlay is open: the
+   * flipped card would otherwise fill the screen behind the panel with its striped back.
+   */
+  setHidden(id: number, hidden: boolean, duration?: number, delay?: number): void;
+  /** Show every card again at once (debug reset / state sync). */
+  showAll(): void;
+  /** 1 = fully shown, 0 = faded out by setHidden (independent of the far-side shading). */
+  visibilityOf(id: number): number;
   /** Resolves once the card faces were redrawn with the web fonts. */
   fontsReady: Promise<void>;
   update(dt: number, time: number): void;
@@ -180,6 +189,8 @@ interface CardRig {
   phase: number;
   viewed: boolean;
   glow: number;
+  /** setHidden() fade: 1 visible … 0 hidden (tweened). */
+  vis: { value: number };
   placement: CardPlacement;
 }
 
@@ -231,6 +242,7 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
       phase: i * 1.7,
       viewed: opts.viewedCards.includes(id),
       glow: 0,
+      vis: { value: 1 },
       placement: { id, x: 0, y: 0, z: 0, theta: 0, rho: 1 },
     });
   }
@@ -422,6 +434,20 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
         });
       });
     },
+    setHidden(id, hidden, duration = 0.35, delay = 0) {
+      const r = rigById(id);
+      gsap.killTweensOf(r.vis);
+      const value = hidden ? 0 : 1;
+      if (duration <= 0 && delay <= 0) r.vis.value = value;
+      else gsap.to(r.vis, { value, duration, delay, ease: hidden ? 'power1.in' : 'power1.out' });
+    },
+    showAll() {
+      for (const r of rigs) {
+        gsap.killTweensOf(r.vis);
+        r.vis.value = 1;
+      }
+    },
+    visibilityOf: (id) => rigById(id).vis.value,
     update(dt, time) {
       let glowDirty = false;
       let stringsDirty = false;
@@ -449,7 +475,7 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
         const dz = camLocal.z - p.z;
         const facing =
           (dx * Math.sin(p.theta) + dz * Math.cos(p.theta)) / (Math.hypot(dx, dz) || 1);
-        const sh = smoothstep(CARD_FADE_FACING[0], CARD_FADE_FACING[1], facing);
+        const sh = smoothstep(CARD_FADE_FACING[0], CARD_FADE_FACING[1], facing) * r.vis.value;
         if (shade[i] !== sh) {
           shade[i] = sh;
           stringCol[i * 8 + 3] = sh;

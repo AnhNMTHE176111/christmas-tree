@@ -254,6 +254,12 @@ export const CARD_OVERLAY_IN_S = 0.4;
 export const CARD_OVERLAY_OUT_S = 0.3;
 export const CARD_CROSSFADE_S = 0.25;
 export const CARD_RESTORE_S = 0.8;
+/**
+ * The focused 3D card dissolves while its overlay rises (CARD_OVERLAY_IN_S) and, after close, fades
+ * back in over CARD_REAPPEAR_S starting at this fraction of its flip back (past edge-on).
+ */
+export const CARD_REAPPEAR_S = 0.45;
+export const CARD_REAPPEAR_AT = 0.4;
 /** Star unlock sequence: look up at the star. */
 export const STAR_FOCUS = { yOffset: 0.2, distance: 5.5, duration: 1.2 };
 /** Return to the default view this long after the unlock if the user does nothing. */

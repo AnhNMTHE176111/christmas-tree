@@ -51,7 +51,16 @@
 .card-overlay__backdrop {
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, var(--backdrop), transparent 75%);
+  /* Soft dim + slight blur: the glowing tree stays visible but the panel is the focus. The blur
+     fades in with the backdrop's opacity tween (card-overlay.ts). */
+  background: linear-gradient(
+    to top,
+    rgba(7, 11, 31, 0.62) 0%,
+    rgba(7, 11, 31, 0.4) 55%,
+    rgba(7, 11, 31, 0.3) 100%
+  );
+  -webkit-backdrop-filter: blur(6px) saturate(1.1);
+  backdrop-filter: blur(6px) saturate(1.1);
 }
 .card-panel {
   /* Ruled line pitch == message line-height, so every text line sits on a dotted line. */
