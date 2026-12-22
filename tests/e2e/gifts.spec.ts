@@ -45,7 +45,9 @@ async function tearOpen(page: Page, id: BoxId) {
     await expect(hint).toContainText(LABEL[seq[k]!]);
     await swipe(page, seq[k]!);
   }
-  await expect(page.getByTestId('reveal-panel')).toBeVisible();
+  // The legendary (Jungkook) intro runs before the panel shows; at a few software-GL fps GSAP's
+  // lag smoothing stretches it past the default 10 s.
+  await expect(page.getByTestId('reveal-panel')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('reveal-title')).toHaveText(giftOf(FIXED_MAP[id]).title);
   await expect(hint).toBeHidden();
 }
@@ -254,102 +256,109 @@ test.describe('gifts', () => {
     { width: 430, height: 932 },
     { width: 375, height: 667 },
   ]) {
-    test(`toy floats centred on ${vp.width}×${vp.height} and stays on screen`, async ({ page }) => {
-      await page.setViewportSize(vp);
-      await xmas(page, (d) => d.beginTear('box3'));
-      await tearOpen(page, 'box3');
-      const sample = () =>
-        page.evaluate(() => {
-          type V3 = {
-            x: number;
-            y: number;
-            clone(): V3;
-            set(x: number, y: number, z: number): V3;
-            applyMatrix4(m: unknown): V3;
-            project(c: unknown): V3;
-          };
-          type MeshLike = {
-            matrixWorld: unknown;
-            updateWorldMatrix(p: boolean, c: boolean): void;
-            geometry: {
-              boundingBox: { min: V3; max: V3; getCenter(v: V3): V3 };
-              computeBoundingBox(): void;
-              attributes: {
-                position: {
-                  count: number;
-                  getX(i: number): number;
-                  getY(i: number): number;
-                  getZ(i: number): number;
+    test.describe(() => {
+      // The viewport is set when the context is created: resizing a live WebKit page only to a taller
+      // height (iPhone profile 430×740 → 430×932) grows innerHeight but not the hit-test area, so
+      // anything below y=740 (the reveal close button) becomes unclickable (`<html> intercepts`).
+      test.use({ viewport: vp });
+      test(`toy floats centred on ${vp.width}×${vp.height} and stays on screen`, async ({
+        page,
+      }) => {
+        await xmas(page, (d) => d.beginTear('box3'));
+        await tearOpen(page, 'box3');
+        const sample = () =>
+          page.evaluate(() => {
+            type V3 = {
+              x: number;
+              y: number;
+              clone(): V3;
+              set(x: number, y: number, z: number): V3;
+              applyMatrix4(m: unknown): V3;
+              project(c: unknown): V3;
+            };
+            type MeshLike = {
+              matrixWorld: unknown;
+              updateWorldMatrix(p: boolean, c: boolean): void;
+              geometry: {
+                boundingBox: { min: V3; max: V3; getCenter(v: V3): V3 };
+                computeBoundingBox(): void;
+                attributes: {
+                  position: {
+                    count: number;
+                    getX(i: number): number;
+                    getY(i: number): number;
+                    getZ(i: number): number;
+                  };
                 };
               };
             };
-          };
-          const d = (
-            window as unknown as {
-              __xmas: {
-                three: {
-                  scene: { getObjectByName(n: string): MeshLike | undefined };
-                  camera: unknown;
+            const d = (
+              window as unknown as {
+                __xmas: {
+                  three: {
+                    scene: { getObjectByName(n: string): MeshLike | undefined };
+                    camera: unknown;
+                  };
                 };
-              };
+              }
+            ).__xmas;
+            const mesh = d.three.scene.getObjectByName('gift-toy')!;
+            const cam = d.three.camera;
+            mesh.updateWorldMatrix(true, false);
+            const g = mesh.geometry;
+            g.computeBoundingBox();
+            const W = innerWidth;
+            const H = innerHeight;
+            const c = g.boundingBox
+              .getCenter(g.boundingBox.min.clone())
+              .applyMatrix4(mesh.matrixWorld)
+              .project(cam);
+            const p = g.attributes.position;
+            const v = g.boundingBox.min.clone();
+            let minX = Infinity,
+              maxX = -Infinity,
+              minY = Infinity,
+              maxY = -Infinity;
+            for (let i = 0; i < p.count; i++) {
+              v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(mesh.matrixWorld).project(cam);
+              const sx = ((v.x + 1) / 2) * W;
+              const sy = ((1 - v.y) / 2) * H;
+              minX = Math.min(minX, sx);
+              maxX = Math.max(maxX, sx);
+              minY = Math.min(minY, sy);
+              maxY = Math.max(maxY, sy);
             }
-          ).__xmas;
-          const mesh = d.three.scene.getObjectByName('gift-toy')!;
-          const cam = d.three.camera;
-          mesh.updateWorldMatrix(true, false);
-          const g = mesh.geometry;
-          g.computeBoundingBox();
-          const W = innerWidth;
-          const H = innerHeight;
-          const c = g.boundingBox
-            .getCenter(g.boundingBox.min.clone())
-            .applyMatrix4(mesh.matrixWorld)
-            .project(cam);
-          const p = g.attributes.position;
-          const v = g.boundingBox.min.clone();
-          let minX = Infinity,
-            maxX = -Infinity,
-            minY = Infinity,
-            maxY = -Infinity;
-          for (let i = 0; i < p.count; i++) {
-            v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(mesh.matrixWorld).project(cam);
-            const sx = ((v.x + 1) / 2) * W;
-            const sy = ((1 - v.y) / 2) * H;
-            minX = Math.min(minX, sx);
-            maxX = Math.max(maxX, sx);
-            minY = Math.min(minY, sy);
-            maxY = Math.max(maxY, sy);
-          }
-          const panel = document.querySelector('[data-testid="reveal-panel"]')!;
-          const layer = document.querySelector('[data-testid="reveal-layer"]')!;
-          const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
-          const panelTop = panel.getBoundingClientRect().top;
-          // Screen centre while the panel leaves ≥ 25 % of the height below it; for taller panels
-          // slide up (keeping that 25 %) until the middle of the free area above the panel.
-          const targetY = Math.min(H / 2, Math.max((pad + panelTop) / 2, panelTop - 0.25 * H));
-          return { cy: ((1 - c.y) / 2) * H, targetY, H, W, minX, maxX, minY, maxY, panelTop };
-        });
-      // Let the camera fly-in and the easing settle.
-      await expect
-        .poll(
-          async () => {
-            const s = await sample();
-            return Math.abs(s.cy - s.targetY) / s.H;
-          },
-          { timeout: 15_000 },
-        )
-        .toBeLessThan(0.08);
-      for (let k = 0; k < 10; k++) {
-        const s = await sample();
-        expect(Math.abs(s.cy - s.targetY) / s.H, JSON.stringify(s)).toBeLessThan(0.08);
-        expect(s.minX, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
-        expect(s.maxX, JSON.stringify(s)).toBeLessThanOrEqual(s.W);
-        expect(s.minY, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
-        // Not hidden behind the panel either.
-        expect(s.maxY, JSON.stringify(s)).toBeLessThanOrEqual(s.panelTop);
-        await page.waitForTimeout(200);
-      }
-      await closeReveal(page);
+            const panel = document.querySelector('[data-testid="reveal-panel"]')!;
+            const layer = document.querySelector('[data-testid="reveal-layer"]')!;
+            const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
+            const panelTop = panel.getBoundingClientRect().top;
+            // Screen centre while the panel leaves ≥ 25 % of the height below it; for taller panels
+            // slide up (keeping that 25 %) until the middle of the free area above the panel.
+            const targetY = Math.min(H / 2, Math.max((pad + panelTop) / 2, panelTop - 0.25 * H));
+            return { cy: ((1 - c.y) / 2) * H, targetY, H, W, minX, maxX, minY, maxY, panelTop };
+          });
+        // Let the camera fly-in and the easing settle.
+        await expect
+          .poll(
+            async () => {
+              const s = await sample();
+              return Math.abs(s.cy - s.targetY) / s.H;
+            },
+            { timeout: 15_000 },
+          )
+          .toBeLessThan(0.08);
+        for (let k = 0; k < 10; k++) {
+          const s = await sample();
+          expect(Math.abs(s.cy - s.targetY) / s.H, JSON.stringify(s)).toBeLessThan(0.08);
+          expect(s.minX, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+          expect(s.maxX, JSON.stringify(s)).toBeLessThanOrEqual(s.W);
+          expect(s.minY, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+          // Not hidden behind the panel either.
+          expect(s.maxY, JSON.stringify(s)).toBeLessThanOrEqual(s.panelTop);
+          await page.waitForTimeout(200);
+        }
+        await closeReveal(page);
+      });
     });
   }
 
@@ -359,49 +368,53 @@ test.describe('gifts', () => {
     { width: 430, height: 932 },
     { width: 375, height: 667 },
   ]) {
-    test(`jungkook card centred in the free area on ${vp.width}×${vp.height}`, async ({ page }) => {
-      await page.setViewportSize(vp);
-      await xmas(page, (d) => d.beginTear('box4'));
-      await tearOpen(page, 'box4');
-      await expect(page.getByTestId('legend')).toHaveAttribute('data-phase', 'idle');
-      const sample = () =>
-        page.evaluate(() => {
-          const legend = document.querySelector<HTMLElement>('[data-testid="legend"]')!;
-          const card = document
-            .querySelector('[data-testid="legend-card"]')!
-            .getBoundingClientRect();
-          const panel = document.querySelector('[data-testid="reveal-panel"]')!;
-          const layer = document.querySelector('[data-testid="reveal-layer"]')!;
-          const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
-          const pop = parseFloat(legend.style.getPropertyValue('--pop'));
-          const panelTop = panel.getBoundingClientRect().top;
-          return {
-            H: innerHeight,
-            W: innerWidth,
-            top: card.top - pop,
-            bottom: card.bottom,
-            left: card.left,
-            right: card.right,
-            target: (pad + panelTop) / 2,
-            pad,
-            panelTop,
-          };
-        });
-      await expect
-        .poll(async () => {
-          const s = await sample();
-          return Math.abs((s.top + s.bottom) / 2 - s.target) / s.H;
-        })
-        .toBeLessThan(0.08);
-      const s = await sample();
-      const info = JSON.stringify(s);
-      expect(Math.abs((s.left + s.right) / 2 - s.W / 2) / s.W, info).toBeLessThan(0.08);
-      expect(s.top, info).toBeGreaterThanOrEqual(s.pad - 1);
-      expect(s.bottom, info).toBeLessThanOrEqual(s.panelTop + 1);
-      expect(s.left, info).toBeGreaterThanOrEqual(0);
-      expect(s.right, info).toBeLessThanOrEqual(s.W);
-      expect(s.right - s.left, info).toBeGreaterThan(0.5 * s.W);
-      await closeReveal(page);
+    test.describe(() => {
+      test.use({ viewport: vp }); // not setViewportSize: see the toy test above
+      test(`jungkook card centred in the free area on ${vp.width}×${vp.height}`, async ({
+        page,
+      }) => {
+        await xmas(page, (d) => d.beginTear('box4'));
+        await tearOpen(page, 'box4');
+        await expect(page.getByTestId('legend')).toHaveAttribute('data-phase', 'idle');
+        const sample = () =>
+          page.evaluate(() => {
+            const legend = document.querySelector<HTMLElement>('[data-testid="legend"]')!;
+            const card = document
+              .querySelector('[data-testid="legend-card"]')!
+              .getBoundingClientRect();
+            const panel = document.querySelector('[data-testid="reveal-panel"]')!;
+            const layer = document.querySelector('[data-testid="reveal-layer"]')!;
+            const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
+            const pop = parseFloat(legend.style.getPropertyValue('--pop'));
+            const panelTop = panel.getBoundingClientRect().top;
+            return {
+              H: innerHeight,
+              W: innerWidth,
+              top: card.top - pop,
+              bottom: card.bottom,
+              left: card.left,
+              right: card.right,
+              target: (pad + panelTop) / 2,
+              pad,
+              panelTop,
+            };
+          });
+        await expect
+          .poll(async () => {
+            const s = await sample();
+            return Math.abs((s.top + s.bottom) / 2 - s.target) / s.H;
+          })
+          .toBeLessThan(0.08);
+        const s = await sample();
+        const info = JSON.stringify(s);
+        expect(Math.abs((s.left + s.right) / 2 - s.W / 2) / s.W, info).toBeLessThan(0.08);
+        expect(s.top, info).toBeGreaterThanOrEqual(s.pad - 1);
+        expect(s.bottom, info).toBeLessThanOrEqual(s.panelTop + 1);
+        expect(s.left, info).toBeGreaterThanOrEqual(0);
+        expect(s.right, info).toBeLessThanOrEqual(s.W);
+        expect(s.right - s.left, info).toBeGreaterThan(0.5 * s.W);
+        await closeReveal(page);
+      });
     });
   }
 
