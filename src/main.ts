@@ -1,7 +1,9 @@
 import './ui/styles/base.css';
 import { version } from '../package.json';
 import { Controller } from '@/interaction/controller';
+import { Fog } from 'three';
 import { CameraRig } from '@/interaction/camera-rig';
+import { CAMERA_DEFAULT_DISTANCE, FOG_FAR, FOG_NEAR } from '@/config';
 import { Gestures } from '@/interaction/gestures';
 import { Picker } from '@/interaction/picker';
 import { createAppScene } from '@/scene/app-scene';
@@ -11,11 +13,13 @@ import { content, validateContent } from '@/content';
 import { createCards3D } from '@/cards/cards-3d';
 import { createCardsFlow } from '@/cards/cards-flow';
 import { createStarBurst } from '@/cards/star-burst';
+import { createGiftBoxes } from '@/gifts/gift-boxes';
+import { createGiftsFlow } from '@/gifts/tear-flow';
 import { createStore, defaultStorage, handleResetQuery } from '@/state/store';
 import { createDragHint } from '@/ui/hint';
 import { createToast } from '@/ui/toast';
 import { STRINGS } from '@/ui/strings';
-import type { PerfTier } from '@/types';
+import type { GiftKind, PerfTier, SwipeDir } from '@/types';
 
 function hasWebGL(): boolean {
   try {
@@ -74,6 +78,13 @@ function boot(): void {
   app.tick((dt) => rig.update(dt));
 
   const world = buildWorld(app, { reducedMotion, forcedTier: parseForcedTier() });
+  // Keep the fog band where it was designed relative to the (fitted) default camera distance.
+  app.onResize(() => {
+    if (!(app.scene.fog instanceof Fog)) return;
+    const shift = rig.getDefaultDistance() - CAMERA_DEFAULT_DISTANCE;
+    app.scene.fog.near = FOG_NEAR + shift;
+    app.scene.fog.far = FOG_FAR + shift;
+  });
 
   const gestures = new Gestures(canvas);
   const picker = new Picker(app.camera, app.root, canvas);
@@ -112,18 +123,69 @@ function boot(): void {
     reducedMotion,
   });
 
+  // ---- Gift boxes (plan 07): ring starts at card 1's angle so one box is front-centre by default.
+  const giftBoxes = createGiftBoxes({
+    boxes: content.boxes,
+    seed: store.get().seed,
+    baseTheta: card1.theta,
+    reducedMotion,
+  });
+  app.root.add(giftBoxes.group);
+  app.tick((dt, time) => giftBoxes.update(dt, time));
+  // The debug flag (`__xmas.flags.reducedMotion`) can force reduced motion for tests.
+  let debugFlags: { reducedMotion: boolean } | null = null;
+  const gifts = createGiftsFlow({
+    content,
+    store,
+    boxes: giftBoxes,
+    controller,
+    gestures,
+    rig,
+    toast,
+    uiRoot,
+    shared: app.shared,
+    tick: (cb) => app.tick(cb),
+    root: app.root,
+    reducedMotion: () => debugFlags?.reducedMotion ?? reducedMotion,
+  });
+
   // ---- First-visit hint "Kéo để xoay cây" (plan 03/05)
   const hint = store.get().seenHint ? null : createDragHint(uiRoot, () => store.setSeenHint());
   controller.setHandlers({ onFirstDrag: () => hint?.dismiss() });
 
   const debug = attachDebug({ app, world, rig, gestures, picker, version, reducedMotion });
   if (debug) {
+    debugFlags = debug.flags;
     extendDebug({
       state: () => structuredClone(store.get()),
       reset: () => {
         store.reset();
         cards.syncFromState();
+        giftBoxes.applyLayout(store.get().seed, cards3d.focusTargetOf(1).theta);
+        gifts.syncFromState();
       },
+      // ---- Gifts (plan 07 / 11)
+      setGiftMap: (map: Record<string, GiftKind>) => {
+        if (gifts.isOpen()) throw new Error('setGiftMap: a gift is open');
+        if (!store.setGiftMap(map)) throw new Error('setGiftMap: invalid map');
+        gifts.syncFromState();
+      },
+      beginTear: async (boxId: string) => {
+        await cards.whenIdle();
+        await gifts.whenIdle();
+        await gifts.beginTear(boxId);
+      },
+      showGift: async (boxId: string) => {
+        await gifts.whenIdle();
+        await gifts.showRevealAgain(boxId);
+      },
+      tearSwipe: (dir: SwipeDir) => gifts.swipe(dir),
+      giftState: () => {
+        const s = gifts.state();
+        return { phase: s.phase, boxId: s.boxId, step: s.step };
+      },
+      revealOpen: () => gifts.host.isShown(),
+      giftsIdle: () => gifts.whenIdle(),
       // TODO(M5): real start screen; until then there is nothing to skip.
       skipStart: () => Promise.resolve(),
       openCard: async (id: number) => {
@@ -136,10 +198,17 @@ function boot(): void {
         await cards.open(id);
       },
       closeOverlay: async () => {
+        if (gifts.isOpen()) {
+          await gifts.whenIdle();
+          if (gifts.state().phase === 'tearing') await gifts.cancel();
+          else await gifts.close();
+          await gifts.whenIdle();
+          return;
+        }
         await cards.whenIdle();
         await cards.close();
       },
-      overlayOpen: () => cards.isOpen(),
+      overlayOpen: () => cards.isOpen() || gifts.isOpen(),
       starUnlocked: () => world.star.isUnlocked(),
       toast: (msg: string) => toast.show(msg),
     });

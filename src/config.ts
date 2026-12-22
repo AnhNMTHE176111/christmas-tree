@@ -127,6 +127,7 @@ export const MOUNTAIN_LAYERS: ReadonlyArray<{
 ];
 export const GROUND_RADIUS = 40;
 export const GROUND_COLOR = '#b9c8f0';
+/** Fog distances for CAMERA_DEFAULT_DISTANCE; shifted by (fitted distance − 7.2) at runtime. */
 export const FOG_NEAR = 9;
 export const FOG_FAR = 18;
 
@@ -139,16 +140,26 @@ export const PERF_MID_FPS = 50;
 export const PERF_LOW_FPS = 45;
 
 // ---------- Camera rig (plan 05) ----------
-export const CAMERA_TARGET = { x: 0, y: 1.9, z: 0 };
+export const CAMERA_TARGET = { x: 0, y: 1.85, z: 0 };
 export const CAMERA_DEFAULT_DISTANCE = 7.2;
-/** atan((2.1 - 1.9) / 7.2): camera at (0, 2.1, 7.2) looking at (0, 1.9, 0). */
-export const CAMERA_DEFAULT_PITCH = Math.atan2(0.2, 7.2);
+/**
+ * M4: looks slightly down (was atan(0.2 / 7.2) ≈ 0.028) so the gift ring under the tree reads as a
+ * ring and the boxes behind the trunk peek out (plan 00 review note).
+ */
+export const CAMERA_DEFAULT_PITCH = 0.1;
 export const PITCH_MIN = -0.15;
 export const PITCH_MAX = 0.35;
 export const DISTANCE_MIN = 4.5;
-export const DISTANCE_MAX = 10;
-/** Tree (plus margin) must fit this fraction of the viewport width on narrow screens. */
-export const CAMERA_FIT_WIDTH = 0.92;
+/** Plan 05 had 10; the fitted default on a 430×932 viewport needs ≈ 12.2 to frame all 5 boxes. */
+export const DISTANCE_MAX = 12.5;
+/** The fitted width must fill at most this fraction of the viewport (margin on both sides). */
+export const CAMERA_FIT_WIDTH = 0.95;
+/**
+ * Widest thing to frame at the default view: the gift boxes at ±72° from the front
+ * (BOX_RING_RADIUS·sin 72° + half a rotated, scaled box ≈ 2.22 m, 0.59 m in front of the trunk).
+ */
+export const CAMERA_FIT_HALF_WIDTH = 2.22;
+export const CAMERA_FIT_DEPTH = 0.59;
 export const YAW_DAMPING = 0.92; // per 1/60 s
 export const AUTO_ROTATE_SPEED = 0.08; // rad/s
 export const AUTO_ROTATE_IDLE_S = 4;
@@ -249,3 +260,57 @@ export const CONFETTI_S = 3;
 export const TOAST_MS = 2500;
 export const HINT_DELAY_S = 1.5;
 export const HINT_SHOW_S = 3;
+
+// ---------- Gift boxes (plan 07) ----------
+export const BOX_RING_RADIUS = 1.9;
+/** Angle step between boxes (5 boxes → 72°). */
+export const BOX_ANGLE_STEP = (72 * Math.PI) / 180;
+/**
+ * Ring offset relative to card 1's angle (plan 07 uses a fixed +20°; see "Ghi chú implement"):
+ * 0 puts one box front-centre at the default view (card 1 facing the camera) so all 5 are framed.
+ */
+export const BOX_ANGLE_OFFSET = 0;
+/** Seeded spin around Y (±25°) and size jitter (0.9–1.15). */
+export const BOX_SPIN_JITTER = (25 * Math.PI) / 180;
+export const BOX_SCALE_RANGE: [number, number] = [0.9, 1.15];
+export const BOX_SIZE = { w: 0.5, h: 0.4, d: 0.5 };
+export const BOX_LID = { w: 0.54, h: 0.09, d: 0.54 };
+export const BOX_RIBBON_WIDTH = 0.08;
+/** Paper bands sit this far outside the body to avoid z-fighting. */
+export const BOX_WRAP_OFFSET = 0.004;
+export const BOX_HIT_SIZE = 0.7;
+export const BOX_LID_OPEN_ANGLE = (110 * Math.PI) / 180;
+export const BOX_BOB = { amount: 0.03, period: 2.4 };
+export const BOX_PATTERN_CELL = 256;
+/** Albedo-proportional self-illumination so camera-facing sides stay readable. */
+export const BOX_SELF_LIGHT = 0.35;
+/** Ground glow under each box (fake AO + light pool). */
+export const BOX_GROUND_GLOW_SIZE = 1.1;
+export const BOX_INNER_GLOW_SIZE = 0.9;
+export const BOX_ICON_SIZE = 0.3;
+
+// Tear flow (plan 07)
+export const GIFT_FOCUS = { lift: 0.55, scale: 1.3, lookUp: 0.08, distance: 2.9, pitch: 0.25 };
+export const GIFT_FOCUS_S = 0.9;
+/** Other boxes fade to this opacity while one is focused. */
+export const GIFT_OTHERS_OPACITY = 0.25;
+export const GIFT_WRAP_FLY = { distance: 0.9, drop: 0.6, duration: 0.65 };
+export const GIFT_WRONG_SHAKE = { angle: (6 * Math.PI) / 180, duration: 0.35 };
+export const GIFT_LID_OPEN_S = 0.5;
+/** Reveal starts this long after the lid opened. */
+export const GIFT_REVEAL_DELAY_S = 0.4;
+export const GIFT_POINT_LIGHT = { color: '#ffc861', peak: 2, rest: 0.6, distance: 2.2 };
+export const GIFT_CONFETTI = { count: 120, duration: 1.8, speed: [0.9, 1.9] as [number, number] };
+export const GIFT_BIG_CONFETTI = { count: 360, duration: 3, speed: [1.6, 3.4] as [number, number] };
+/** Camera while a reveal panel is up: farther back, aiming below the box so it sits above the panel. */
+export const GIFT_REVEAL_VIEW = { distance: 5.2, lookBelow: 0.45, duration: 0.7 };
+export const GIFT_CLOSE_S = 0.3;
+export const GIFT_RESTORE_S = 0.8;
+/** Single tap on a wrapped box: show the "double tap" hint after the double-tap window passed. */
+export const GIFT_TAP_HINT_DELAY_MS = 380;
+
+// Reveals (plan 07)
+export const JUMPSCARE_S = 1.5;
+export const JUMPSCARE_REDUCED_S = 0.8;
+export const TOY_FLOAT = { height: 0.42, scale: 0.85, spin: 0.6, wobble: 0.08, color: '#f6a5c0' };
+export const HEARTS_COUNT = 25;

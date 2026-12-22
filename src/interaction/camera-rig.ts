@@ -6,6 +6,8 @@ import {
   AUTO_ROTATE_SPEED,
   CAMERA_DEFAULT_DISTANCE,
   CAMERA_DEFAULT_PITCH,
+  CAMERA_FIT_DEPTH,
+  CAMERA_FIT_HALF_WIDTH,
   CAMERA_FIT_WIDTH,
   CAMERA_FLY_S,
   CAMERA_TARGET,
@@ -76,7 +78,12 @@ export class CameraRig {
   /** Recompute the fitted default distance for the current aspect ratio. */
   handleResize(): void {
     const halfFov = (this.camera.fov * Math.PI) / 360;
-    const needed = TREE_RADIUS / (CAMERA_FIT_WIDTH * Math.tan(halfFov) * this.camera.aspect);
+    const tanH = Math.tan(halfFov) * this.camera.aspect;
+    // Fit the tree and the gift boxes on both sides of it (M4), whichever is wider.
+    const needed = Math.max(
+      TREE_RADIUS / (CAMERA_FIT_WIDTH * tanH),
+      CAMERA_FIT_HALF_WIDTH / (CAMERA_FIT_WIDTH * tanH) + CAMERA_FIT_DEPTH,
+    );
     const prevFit = this.fitDistance;
     this.fitDistance = clamp(Math.max(CAMERA_DEFAULT_DISTANCE, needed), DISTANCE_MIN, DISTANCE_MAX);
     // Keep the user's relative zoom when the viewport changes (rotation, URL bar).

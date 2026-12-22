@@ -4,7 +4,9 @@ import {
   cardPagerLabel,
   progressLabel,
   remainingCardsToast,
+  remainingGiftsToast,
   STRINGS,
+  tearLabel,
 } from '@/ui/strings';
 
 describe('strings', () => {
@@ -32,5 +34,16 @@ describe('strings', () => {
     expect(STRINGS.starUnlockedToast).toContain('Ngôi sao');
     expect(STRINGS.topCardClose).toContain('Yêu em');
     expect(STRINGS.dragHint).toBe('Kéo để xoay cây');
+  });
+
+  it('formats gift strings', () => {
+    expect(remainingGiftsToast(3)).toBe('Còn 3 hộp quà nữa 🎁');
+    expect(remainingGiftsToast(0)).toContain('Còn 1 hộp');
+    expect(tearLabel('up')).toBe('Vuốt lên');
+    expect(tearLabel('down')).toBe('Vuốt xuống');
+    expect(tearLabel('left')).toBe('Vuốt sang trái');
+    expect(tearLabel('right')).toBe('Vuốt sang phải');
+    expect(STRINGS.tearWrong).toBe('Thử vuốt theo mũi tên nhé');
+    expect(STRINGS.allGiftsOpened).toBe('Em đã mở hết quà rồi. Giáng sinh vui vẻ ❤');
   });
 });

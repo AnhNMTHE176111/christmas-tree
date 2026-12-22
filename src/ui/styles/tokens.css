@@ -44,3 +44,16 @@
   --cream-shine: #fbf3e3;
   --gold-pale: #ffe6a8;
 }
+
+:root {
+  /* Gift flow (plan 07) */
+  --gift-dim: rgba(5, 8, 25, 0.55);
+  --glass-strong: rgba(10, 14, 40, 0.72);
+  --wrong: #ff5a5f;
+  --heart-pink: #ff8fb1;
+  --ticket-a: #3b1d6e;
+  --ticket-b: #120a24;
+  --ticket-accent: #c9a7ff;
+  --ticket-line: rgba(201, 167, 255, 0.45);
+  --scare-bg: #000000;
+}

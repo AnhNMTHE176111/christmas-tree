@@ -133,6 +133,30 @@ describe('store: actions & derived', () => {
     expect(store.allBoxesOpened()).toBe(true);
   });
 
+  it('setGiftMap accepts a valid permutation (persisted) and rejects invalid maps', () => {
+    const storage = new FakeStorage();
+    const store = createStore(content, { storage, debounceMs: 0 });
+    const fixed = {
+      box1: 'jumpscare',
+      box2: 'bts-tickets',
+      box3: 'toy',
+      box4: 'jungkook',
+      box5: 'chicken-feet',
+    } as const;
+    expect(store.setGiftMap({ ...fixed })).toBe(true);
+    expect(store.get().giftMap).toEqual(fixed);
+    expect(JSON.parse(storage.getItem(STORAGE_KEY)!).giftMap).toEqual(fixed);
+    // Duplicate kind, missing box, unknown box → rejected, state unchanged.
+    expect(store.setGiftMap({ ...fixed, box2: 'toy' })).toBe(false);
+    const missing: Record<string, string> = { ...fixed };
+    delete missing.box5;
+    expect(store.setGiftMap(missing as never)).toBe(false);
+    expect(store.setGiftMap({ ...fixed, box9: 'toy' } as never)).toBe(false);
+    expect(store.get().giftMap).toEqual(fixed);
+    // Survives a reload.
+    expect(createStore(content, { storage }).get().giftMap).toEqual(fixed);
+  });
+
   it('set() merges and notifies subscribers with prev state; unsubscribe works', () => {
     const store = createStore(content, { storage: new FakeStorage(), debounceMs: 0 });
     const calls: Array<[boolean, boolean]> = [];

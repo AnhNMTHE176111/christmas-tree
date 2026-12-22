@@ -16,9 +16,61 @@ export const STRINGS = {
   progressDone: 'Chạm vào ngôi sao ✨',
   progressAllRead: 'Đã đọc hết 10 thiệp ❤',
 
+  // ---- Gift boxes (plan 07) ----
+  tearUp: 'Vuốt lên',
+  tearDown: 'Vuốt xuống',
+  tearLeft: 'Vuốt sang trái',
+  tearRight: 'Vuốt sang phải',
+  tearWrong: 'Thử vuốt theo mũi tên nhé',
+  tearCancel: 'Để sau',
+  boxDoubleTapHint: 'Chạm hai lần để mở hộp quà 🎁',
+  allGiftsOpened: 'Em đã mở hết quà rồi. Giáng sinh vui vẻ ❤',
+  revealClose: 'Đóng quà',
+  revealAdultBadge: '18+',
+  toyDragHint: 'Kéo để xoay',
+  jumpscareAlt: 'Hình doạ ma',
+  jumpscareAfterAlt: 'Hình dễ thương xin lỗi',
+  ticketKicker: 'VÉ MỜI',
+  ticketTour: 'BTS WORLD TOUR',
+  ticketWhen: '(một ngày không xa)',
+  ticketSeatLabel: 'Ghế',
+  ticketSeat: 'Cạnh anh',
+  ticketDateLabel: 'Ngày',
+  ticketDate: 'Khi BTS tour lại, mình đi',
+  ticketAdmitOne: 'Vé của em',
+  ticketAdmitTwo: 'Vé của anh',
+  ticketFlipHint: 'Chạm vé để lật',
+  ticketBackTitle: 'Lời hứa',
+  jungkookAlt: 'Jungkook phiên bản giấy',
+  jungkookTapHint: 'Chạm vào ảnh thử xem',
+  chickenAlt: 'Hộp chân gà sả tắc',
+  voucherKicker: 'PHIẾU ĐỔI QUÀ',
+  voucherItem: '1 hộp chân gà sả tắc',
+  voucherTerms: 'Giao tận tay · Không thời hạn',
+  voucherNo: 'Số 0001',
+  voucherStamp: 'ĐÃ NHẬN',
+  voucherTapHint: 'Chạm phiếu để đổi quà',
+
   // ---- First-visit hint (plan 03/05) ----
   dragHint: 'Kéo để xoay cây',
 } as const;
+
+/** Toast after closing a gift: "Còn 3 hộp quà nữa 🎁". */
+export function remainingGiftsToast(remaining: number): string {
+  const n = Math.max(1, Math.floor(remaining));
+  return `Còn ${n} hộp quà nữa 🎁`;
+}
+
+/** Tear hint label for a swipe direction: "Vuốt lên" / "Vuốt sang trái" … */
+export function tearLabel(dir: 'up' | 'down' | 'left' | 'right'): string {
+  const map = {
+    up: STRINGS.tearUp,
+    down: STRINGS.tearDown,
+    left: STRINGS.tearLeft,
+    right: STRINGS.tearRight,
+  } as const;
+  return map[dir];
+}
 
 /** "THIỆP SỐ 3" — overlay header (uppercase via CSS is unreliable for Vietnamese diacritics). */
 export function cardNumberLabel(id: number): string {

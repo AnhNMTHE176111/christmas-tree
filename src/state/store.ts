@@ -40,6 +40,9 @@ export interface Store {
   /** Sets topUnlocked if all of cards 1..9 were viewed. Returns whether the top is unlocked now. */
   unlockTop(): boolean;
   markBoxOpened(id: string): void;
+  /** Force the box → gift assignment (debug / e2e). Rejected (returns false) unless it maps every box
+   * to a distinct content gift kind. */
+  setGiftMap(map: Record<string, GiftKind>): boolean;
   setMuted(muted: boolean): void;
   setSeenHint(): void;
   /** Clear storage and start over with a new seed. */
@@ -308,6 +311,11 @@ export function createStore(content: Content, opts: StoreOptions = {}): Store {
     markBoxOpened(id) {
       if (state.openedBoxes.includes(id) || !content.boxes.some((b) => b.id === id)) return;
       commit({ ...state, openedBoxes: [...state.openedBoxes, id] });
+    },
+    setGiftMap(map) {
+      if (!giftMapMatches(map, content)) return false;
+      commit({ ...state, giftMap: { ...map } });
+      return true;
     },
     setMuted(muted) {
       if (state.muted !== muted) commit({ ...state, muted });
