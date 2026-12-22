@@ -152,3 +152,14 @@ import { createStartScreen } from '@/ui/start-screen';
 - e2e "tap sớm": giữ request ảnh thiệp bằng `page.route` cho tới khi test thấy "Đang chuẩn bị…", `goto(..., { waitUntil: 'commit' })` (ảnh bị giữ sẽ chặn sự kiện `load`). Trên software GL main thread bị chặn ~8 s lúc dựng scene, nên delay cố định không ổn định.
 - `fallback.spec`: skip cả file cho non-Chromium **trước khi** launch, vì cờ `--disable-webgl…` làm WebKit trên Linux CI không launch được.
 - Credit nhạc ở màn start dùng `text-wrap: balance` (trước đó rớt "4.0" xuống dòng riêng).
+
+## Ghi chú QA/perf pass (Opus, 2026-12-22)
+Số đo trước/sau: `docs/perf-report.md`.
+- `boot()` chạy sau frame đầu (`requestAnimationFrame → setTimeout 0`, dự phòng 250 ms): bản build có cache trước đây chạy ~2 s JS trước lần paint đầu nên màn start trống.
+- Preload: `ornaments.buildEnv()` (PMREM) → `postfx.warmUp()` (compile **cho render target của composer**: `compileAsync` cũ compile cho màn hình nên mọi program bị link lại đồng bộ ở frame đầu, ~1.8 s; kèm toy + vật liệu giấy bay để lần mở quà đầu không giật, rồi upload mọi texture) → mới `app.start()` + 2 frame. Mỗi bước là một task riêng (loader yield trước mỗi task).
+- Nút start chỉ chờ font + ảnh thiệp + scene + nhạc **tối đa 6 s** (`AUDIO_GATE_MS`); quá thì vẫn cho vào, nhạc fade-in khi tải xong (Howler xếp hàng `play`). Ảnh quà tải sau khi nút bật.
+- Google Fonts CSS không còn chặn paint (`media=print` → `all`); `loadFont` chờ stylesheet đó trước `document.fonts.load`.
+- `hasWebGL()` chỉ nhận **WebGL2** (three r188 không render được WebGL1: trước đây máy chỉ có WebGL1 qua probe rồi crash, giờ ra fallback). Đã thử tạo context thẳng trên canvas thật để bỏ probe, nhưng WebKit (Windows) làm mất context đầu tiên của trang → giữ probe trên canvas nháp; chi phí khởi tạo GPU (~200 ms) chỉ chuyển chỗ chứ không tăng.
+- Mất context WebGL (`webglcontextlost`): dừng vòng render, lưu state, hiện ghi chú lịch sự + nút "Mở lại"; `webglcontextrestored` → reload (`src/ui/context-lost.ts`).
+- Warm-up chia 2 task (`postfx.warmUp()` cho scene, `postfx.warmUp(warmGroup)` cho mesh quà/thiệp chưa vào scene) để một cú chạm sớm vẫn được xử lý giữa các bước khi GL phần mềm compile chậm.
+- Mất context: tự reload khi context về, nhưng tối đa 1 lần / 30 s (`sessionStorage` key `xmas-tree:ctx-reload`); lần sau chỉ hiện lời nhắn + nút "Mở lại", tránh vòng lặp reload trên GPU chập chờn.

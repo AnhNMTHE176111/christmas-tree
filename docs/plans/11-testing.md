@@ -110,3 +110,11 @@ Job `test` trong workflow (plan 12): `npm ci` → `npm run check` → `npx playw
 - `tests/e2e/gifts.spec.ts`: double-tap thật + swipe thật (box2), swipe sai, reload không xé lại (double-tap → reveal, tap đơn → reveal), tap đơn hộp chưa mở, huỷ giữa chừng không ghi state, 5 test tham số cho từng reveal (kiểm nội dung riêng: vé lật, 18+ và mesh toy, ảnh tải được, 25 tim, dấu "ĐÃ NHẬN"), mở cả 5 → toast cuối, jumpscare reduced-motion.
 - Unit mới: `tear-machine.spec.ts`, `box-layout.spec.ts`; `store.spec` thêm `setGiftMap`; `strings.spec` thêm chuỗi quà.
 - `scripts/probe.mjs`: env `VIEWPORT=430x932` và `PROBE_WAIT=ms`.
+
+## Ghi chú QA/perf pass (Opus, 2026-12-22)
+- Debug API thêm: `cardVisibility(id)`, `gpuMemory()` (`renderer.info.memory` + số program).
+- E2e mới: `card-focus.spec.ts` (thiệp 3D mờ sau panel, backdrop blur, next/close/reset), `memory.spec.ts` (mở/đóng thiệp + quà nhiều vòng → geometry/texture/program/DOM về đúng baseline), `robustness.spec.ts` (xoay dọc↔ngang khi đang ở scene/thiệp/xé, tab ẩn/hiện, spam double-tap/swipe/tap/pager, reload giữa lúc xé, mất context WebGL).
+- `scripts/perf-measure.mjs <draw|memory|alloc|load|longtasks>`: đo cho `docs/perf-report.md` (Chromium headless dùng GPU thật `--use-angle=d3d11`).
+- `faceObject` giờ chờ thêm 2 frame sau khi bay xong: pose của rig chỉ tới camera ở frame kế tiếp, trên GL phần mềm (vài fps) `screenPositionOf` đọc ngay sẽ lệch → tap trượt (spam test flaky ~1/3 dưới tải, nay 8/8).
+- `memory.spec.ts` quay camera một vòng trước khi lấy baseline: three chỉ upload geometry khi vật vào frustum lần đầu, nên số geometry phụ thuộc yaw lúc auto-rotate (WebKit từng lệch +1).
+- Unit mới `context-lost.spec.ts` (note + chặn vòng reload).

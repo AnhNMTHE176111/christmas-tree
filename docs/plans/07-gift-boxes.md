@@ -103,3 +103,7 @@ File: `src/gifts/{box-layout,gift-textures,gift-boxes,confetti-3d,tear-machine,t
 - Vibrate bọc try/catch (`navigator.vibrate` không có trên iOS Safari).
 - Toy: `getToyMesh()` dựng 1 lần, dùng lại (MeshPhysicalMaterial → shader riêng; M5 có thể gọi trước để làm nóng shader). Kéo trên vùng phía trên panel (`.reveal-drag`) để xoay/nghiêng vật.
 - Placeholder ảnh quà (picsum) chưa đúng chủ đề (vd. `jumpscare-after` là ảnh rừng) — TODO(owner) như plan 02.
+
+## Ghi chú QA/perf pass (Opus, 2026-12-22)
+- Quầng sáng + icon emoji của hộp đã mở: trước là 2 Sprite/hộp (2 draw call mỗi hộp, 5 hộp mở = +10). Giờ Sprite chỉ còn là "rig" cho tween (mọi layer tắt), vẽ bằng 2 `InstancedMesh` billboard (`src/gifts/sprite-batch.ts`, cùng toán học với THREE.Sprite) + 1 atlas emoji (`createGiftIconAtlas`) → +2 draw call cho mọi số hộp. Icon tạo sẵn lúc khởi động (không tạo/upload texture giữa animation mở quà).
+- `store.flush()` ngay khi nắp bật: "nắp đã mở ⇒ hộp đã mở" ghi ngay thay vì sau debounce 50 ms (reload/đóng tab đúng lúc đó vẫn giữ).

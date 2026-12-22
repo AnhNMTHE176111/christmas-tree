@@ -108,3 +108,8 @@ File: `src/cards/{card-layout,card-texture,cards-3d,card-overlay,card-progress,c
 - Chủ dự án gửi 7 ảnh thật nên giảm còn **7 thiệp**: 1–6 treo quanh cây, 7 ở ngôi sao. Mọi số "9/10" trong plan này đọc là "6/7". Code lấy từ `CARD_COUNT` / `TOP_CARD_ID` / `HANGING_CARD_COUNT` trong `src/content.ts`; đổi số thiệp lần sau chỉ cần sửa mảng `cards`, `CARD_COUNT` và chữ số trong `startSubtitle`, `fallbackListIntro` (+ `index.html`).
 - Góc thiệp: bước slot giữa hai tầng liền kề = số nguyên tố cùng nhau với n gần 4n/9 nhất (`slotStep`): 9 thiệp → 4 (160°) như cũ, 6 thiệp → 1 (60°).
 - Ảnh thiệp 7 (đỉnh) được crop sẵn về 4:3 vì thiệp đỉnh luôn dùng layout `stack`.
+
+## Ghi chú QA/perf pass (Opus, 2026-12-22)
+- **Thiệp 3D sau panel**: khi overlay mở, thiệp đã lật (mặt sau sọc đỏ/kem, phóng 1.35×) chiếm nửa trên màn hình sau panel. Giờ thiệp đó mờ dần về 0 trong lúc panel trồi lên (`cards3d.setHidden(id, true, CARD_OVERLAY_IN_S)`, nhân vào `aShade` nên dây treo + glow cũng mờ theo); đóng / chuyển thiệp thì thiệp cũ lật về và hiện lại từ 40 % thời gian lật (`CARD_REAPPEAR_*` trong config), lúc mặt sau gần như không còn thấy. `syncFromState()` (debug reset) hiện lại mọi thiệp.
+- Backdrop overlay: dim đều (gradient 0.62 → 0.3) + `backdrop-filter: blur(6px) saturate(1.1)`; mờ dần cùng tween opacity có sẵn. Thiệp đỉnh: ngôi sao phía sau giờ chỉ còn là quầng vàng mờ.
+- Debug: `__xmas.cardVisibility(id)`. E2e: `card-focus.spec.ts`.
