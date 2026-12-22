@@ -114,7 +114,7 @@ test.describe('landmark ring (plan 16)', () => {
       expect(e.triangles).toBeGreaterThan(0);
     }
 
-    // First view: the LED sign right behind the tree, centred, above the star.
+    // First view: the LED sign right behind the tree, centred, its arch over the star.
     const first = list[0]!;
     expect(first.behindness).toBeGreaterThan(0.99);
     expect(first.visible).toBe(true);
@@ -126,9 +126,11 @@ test.describe('landmark ring (plan 16)', () => {
     expect(Math.abs(rect.x + rect.width / 2 - vp.width / 2)).toBeLessThan(25);
     const star = (await lm(page, (l) => l.rectOf('star-mesh')))!;
     const name = (await lm(page, (l) => l.signLineRect(2)))!;
-    expect(name.y + name.height).toBeLessThan(star.y);
-    // The name must not sit on the star or under the music button (top-right).
+    // Plan 16 §5.5: the name sits to the right of the star, level with it (not down the tree),
+    // never on the star or under the music button (top-right).
     expect(name.x).toBeGreaterThan(star.x + star.width);
+    expect(name.y).toBeGreaterThanOrEqual(0);
+    expect(name.y).toBeLessThan(star.y + star.height);
     const music = (await page.getByTestId('music-button').boundingBox())!;
     const line1 = (await lm(page, (l) => l.signLineRect(1)))!;
     const overlaps = (a: Rect, b: { x: number; y: number; width: number; height: number }) =>

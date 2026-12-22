@@ -373,6 +373,12 @@ function boot(): void {
         await loading;
         await toDefault(0);
         enterScene();
+        // The rig applies its pose to the camera in the next frame's tick: wait for a rendered
+        // frame so screen positions read right after skipStart() match the default view (with
+        // software GL a frame can take seconds, and reads would otherwise see the intro pose).
+        await new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        );
       },
       started: () => started,
       audio: () => audio.snapshot(),
