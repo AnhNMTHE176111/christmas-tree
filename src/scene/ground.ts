@@ -21,9 +21,7 @@ import {
 import {
   FOG_FAR,
   FOG_NEAR,
-  GROUND_COLOR,
   GROUND_RADIUS,
-  MOUNTAIN_LAYERS,
   SCENE_SEED,
   SKY_STAR_RADIUS,
   SKY_GRADIENT,
@@ -31,9 +29,17 @@ import {
 } from '@/config';
 import { seededRng } from '@/state/rng';
 import type { SharedUniforms } from './app-scene';
+import {
+  GROUND_EDGE_DARKEN,
+  GROUND_GLINT,
+  GROUND_GLOW,
+  NIGHT_FOG_COLOR,
+  NIGHT_GROUND_COLOR,
+  NIGHT_MOUNTAINS,
+} from './polish-config';
 
-/** Rendered horizon colour (last sky stop) — fog and mountain bases fade into it. */
-const HORIZON = SKY_GRADIENT[SKY_GRADIENT.length - 1]![1];
+/** Fog colour — mountain bases and the far ground fade into it. */
+const FOG_COLOR = NIGHT_FOG_COLOR;
 
 function skyTexture(): CanvasTexture {
   const c = document.createElement('canvas');
@@ -49,44 +55,93 @@ function skyTexture(): CanvasTexture {
   return tex;
 }
 
-/** Periodic ridge (integer frequencies) so the texture wraps seamlessly around the cylinder. */
-function mountainTexture(color: string, snowCap: string, seed: number): CanvasTexture {
+type Ridge = (typeof NIGHT_MOUNTAINS)[number]['ridges'][number];
+
+/**
+ * Periodic ridges (integer frequencies) so the texture wraps seamlessly around the cylinder. Several
+ * ridges per texture are drawn back to front; each fades into the fog colour toward its base, so the
+ * layers read as mountains receding into mist rather than flat bands.
+ */
+function mountainTexture(ridges: readonly Ridge[], groundAt: number): CanvasTexture {
   const w = 1024;
   const h = 256;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   const g = c.getContext('2d')!;
-  const rng = seededRng(SCENE_SEED + seed);
-  const waves = Array.from({ length: 6 }, (_, i) => ({
-    f: [2, 3, 5, 8, 13, 21][i]!,
-    a: [0.32, 0.22, 0.14, 0.08, 0.05, 0.025][i]!,
-    p: rng() * Math.PI * 2,
-  }));
-  const ridge = (x: number) => {
-    let v = 0;
-    for (const wv of waves) v += wv.a * Math.sin((x / w) * Math.PI * 2 * wv.f + wv.p);
-    // Sharpen peaks a little.
-    return 0.42 - v * 0.9 + Math.abs(v) * 0.15;
-  };
-  g.beginPath();
-  g.moveTo(0, h);
-  for (let x = 0; x <= w; x += 4) g.lineTo(x, Math.max(0.04, ridge(x)) * h);
-  g.lineTo(w, h);
-  g.closePath();
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, snowCap);
-  grad.addColorStop(0.32, color);
-  grad.addColorStop(0.8, color);
-  grad.addColorStop(1, HORIZON);
-  g.fillStyle = grad;
-  g.fill();
+  const freqs = [2, 3, 5, 7, 11, 17, 26, 41, 63];
+  const amps = [0.3, 0.22, 0.15, 0.1, 0.07, 0.045, 0.03, 0.018, 0.01];
+  for (const ridge of ridges) {
+    const rng = seededRng(SCENE_SEED + ridge.seed);
+    const waves = freqs.map((f, i) => ({ f, a: amps[i]!, p: rng() * Math.PI * 2 }));
+    const height = (x: number) => {
+      let v = 0;
+      for (const wv of waves) v += wv.a * Math.sin((x / w) * Math.PI * 2 * wv.f + wv.p);
+      // Folded noise gives sharper, irregular peaks instead of rounded hills.
+      return ridge.level - ridge.amp * (v * 0.7 + (0.35 - Math.abs(v)) * 0.6);
+    };
+    // Remap so the highest peak sits just under the texture top (clamping made flat plateaus).
+    const ys: number[] = [];
+    for (let x = 0; x <= w; x += 2) ys.push(height(x));
+    const lo = Math.min(...ys);
+    const hi = Math.max(...ys);
+    const top = Math.max(0.05, lo);
+    const k = lo < top ? (hi - top) / (hi - lo) : 1;
+    g.beginPath();
+    g.moveTo(0, h);
+    ys.forEach((y, i) => g.lineTo(i * 2, Math.min(0.98, top + (y - lo) * k) * h));
+    g.lineTo(w, h);
+    g.closePath();
+    // Fully fog-coloured where the ring meets the ground, so there is no hard horizon line.
+    const grad = g.createLinearGradient(0, top * h, 0, groundAt * h);
+    grad.addColorStop(0, ridge.cap);
+    grad.addColorStop(0.15, ridge.color);
+    grad.addColorStop(0.45, ridge.color);
+    grad.addColorStop(1, FOG_COLOR);
+    g.fillStyle = grad;
+    g.fill();
+  }
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
   tex.wrapS = RepeatWrapping;
   tex.repeat.x = 2;
   return tex;
 }
+
+// Ground: MeshStandardMaterial + a warm light pool under the tree, darker edges and sparse glints.
+const groundVertexDecl = /* glsl */ `
+varying vec2 vGroundXZ;
+`;
+const groundFragmentDecl = /* glsl */ `
+uniform float uTime;
+uniform vec3 uGlowColor;
+uniform float uGlowStrength;
+uniform float uGlowRadius;
+uniform float uEdgeDarken;
+uniform vec3 uGlint;
+varying vec2 vGroundXZ;
+float groundHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+`;
+const groundFragmentDiffuse = /* glsl */ `
+float gR2 = dot(vGroundXZ, vGroundXZ);
+float gPool = exp(-gR2 / (uGlowRadius * uGlowRadius));
+diffuseColor.rgb *= mix(uEdgeDarken, 1.0, exp(-gR2 / (uGlowRadius * uGlowRadius * 9.0)));
+`;
+const groundFragmentEmissive = /* glsl */ `
+totalEmissiveRadiance += uGlowColor * (uGlowStrength * gPool);
+{
+  vec2 cell = floor(vGroundXZ / uGlint.y);
+  float h = groundHash(cell);
+  if (h < uGlint.x) {
+    vec2 c = (cell + 0.5 + 0.35 * (vec2(groundHash(cell + 7.1), groundHash(cell + 3.3)) - 0.5)) * uGlint.y;
+    float d = length(vGroundXZ - c) / (uGlint.y * 0.18);
+    float tw = 0.5 + 0.5 * sin(uTime * (1.5 + h * 40.0) + h * 300.0);
+    totalEmissiveRadiance += vec3(0.8, 0.9, 1.0) * (uGlint.z * tw * max(0.0, 1.0 - d));
+  }
+}
+`;
 
 const starVertex = /* glsl */ `
 uniform float uTime;
@@ -121,7 +176,7 @@ export function createGround(
   pixelRatio: number,
 ): GroundHandle {
   scene.background = skyTexture();
-  scene.fog = new Fog(HORIZON, FOG_NEAR, FOG_FAR);
+  scene.fog = new Fog(FOG_COLOR, FOG_NEAR, FOG_FAR);
 
   const object = new Group();
   object.name = 'environment';
@@ -161,11 +216,11 @@ export function createGround(
   object.add(stars);
 
   // Mountain rings (cylinders seen from inside) so they work from every yaw.
-  MOUNTAIN_LAYERS.forEach((layer, i) => {
+  NIGHT_MOUNTAINS.forEach((layer, i) => {
     const mesh = new Mesh(
       new CylinderGeometry(layer.radius, layer.radius, layer.height, 96, 1, true),
       new MeshBasicMaterial({
-        map: mountainTexture(layer.color, layer.snowCap, layer.seed),
+        map: mountainTexture(layer.ridges, (layer.base + layer.height) / layer.height),
         transparent: true,
         side: BackSide,
         depthWrite: false,
@@ -179,10 +234,33 @@ export function createGround(
     object.add(mesh);
   });
 
-  const ground = new Mesh(
-    new CircleGeometry(GROUND_RADIUS, 64),
-    new MeshStandardMaterial({ color: new Color(GROUND_COLOR), roughness: 1, metalness: 0 }),
-  );
+  const groundMat = new MeshStandardMaterial({
+    color: new Color(NIGHT_GROUND_COLOR),
+    roughness: 1,
+    metalness: 0,
+  });
+  const glowColor = new Color(GROUND_GLOW.color);
+  groundMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = shared.uTime;
+    shader.uniforms.uGlowColor = { value: glowColor };
+    shader.uniforms.uGlowStrength = { value: GROUND_GLOW.strength };
+    shader.uniforms.uGlowRadius = { value: GROUND_GLOW.radius };
+    shader.uniforms.uEdgeDarken = { value: GROUND_EDGE_DARKEN };
+    shader.uniforms.uGlint = {
+      value: [GROUND_GLINT.density, GROUND_GLINT.cell, GROUND_GLINT.strength],
+    };
+    shader.vertexShader = groundVertexDecl + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n  vGroundXZ = position.xy;',
+    );
+    shader.fragmentShader = (groundFragmentDecl + shader.fragmentShader)
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + groundFragmentDiffuse)
+      .replace(
+        '#include <emissivemap_fragment>',
+        '#include <emissivemap_fragment>\n' + groundFragmentEmissive,
+      );
+  };
+  const ground = new Mesh(new CircleGeometry(GROUND_RADIUS, 64), groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.name = 'ground';
   object.add(ground);

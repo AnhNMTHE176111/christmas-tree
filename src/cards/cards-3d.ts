@@ -50,6 +50,7 @@ import {
 } from '@/config';
 import { addHitProxy } from '@/interaction/picker';
 import type { SharedUniforms } from '@/scene/app-scene';
+import { CARD_FADE_FACING } from '@/scene/polish-config';
 import type { PickInfo } from '@/types';
 import { HANGING_CARD_COUNT, layoutCards, type CardPlacement } from './card-layout';
 import { createCardAtlas, waitForCardFonts } from './card-texture';
@@ -104,9 +105,11 @@ void main() {
     float edge = min(min(p.x, 1.0 - p.x) * 0.77, min(p.y, 1.0 - p.y));
     col = mix(uGold, col, smoothstep(0.035, 0.045, edge));
   }
-  // Cards on the far side of the tree sink into the foliage shadow instead of shining through.
+  // Cards on the far side of the tree fade out completely (vShade → 0), sinking into the foliage
+  // colour on the way so the transition never shows a dark rectangle.
+  if (vShade < 0.01) discard;
   col *= uBrightness;
-  gl_FragColor = vec4(mix(mix(uHiddenColor, col, uHiddenShade), col, vShade), 1.0);
+  gl_FragColor = vec4(mix(mix(uHiddenColor, col, uHiddenShade), col, vShade), vShade);
   #include <fog_fragment>
 }
 `;
@@ -133,6 +136,9 @@ void main() {
   gl_FragColor = vec4(uColor * a, 1.0);
 }
 `;
+
+/** Distance of the "viewed" glow sprite behind the card plane (m). */
+const GLOW_BEHIND = 0.2;
 
 const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -257,19 +263,40 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
     fragmentShader: cardFragment,
     side: DoubleSide,
     fog: true,
+    // Blended so far-side cards can fade out. Still writes depth; drawn right after the inner cone
+    // (renderOrder 1) and before the additive foliage particles (2), like an opaque mesh would be.
+    transparent: true,
+    depthWrite: true,
   });
   const mesh = new InstancedMesh(cardGeo, cardMat, HANGING_CARD_COUNT);
   mesh.name = 'cards-mesh';
   mesh.frustumCulled = false;
+  mesh.renderOrder = 1.5;
   group.add(mesh);
 
   // ---- Strings (one draw call)
   const stringPos = new Float32Array(HANGING_CARD_COUNT * 6);
   const stringGeo = new BufferGeometry();
   stringGeo.setAttribute('position', new BufferAttribute(stringPos, 3));
+  // RGBA per vertex: the string fades out together with its card (alpha = facing shade).
+  const stringCol = new Float32Array(HANGING_CARD_COUNT * 8);
+  const gold = new Color(COLORS.gold);
+  for (let i = 0; i < HANGING_CARD_COUNT * 2; i++) {
+    stringCol[i * 4] = gold.r;
+    stringCol[i * 4 + 1] = gold.g;
+    stringCol[i * 4 + 2] = gold.b;
+    stringCol[i * 4 + 3] = 1;
+  }
+  const stringColAttr = new BufferAttribute(stringCol, 4);
+  stringGeo.setAttribute('color', stringColAttr);
   const strings = new LineSegments(
     stringGeo,
-    new LineBasicMaterial({ color: COLORS.gold, transparent: true, opacity: CARD_STRING_OPACITY }),
+    new LineBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: CARD_STRING_OPACITY,
+      depthWrite: false,
+    }),
   );
   strings.name = 'card-strings';
   strings.frustumCulled = false;
@@ -335,10 +362,11 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
       stringPos[o + 3] = Math.sin(p.theta) * inset;
       stringPos[o + 4] = tmpTop.y + CARD_STRING_RISE;
       stringPos[o + 5] = Math.cos(p.theta) * inset;
-      // Glow sits just behind the card.
-      glowPos[r.index * 3] = p.x - Math.sin(p.theta) * 0.04;
+      // Glow sits behind the card. Deep enough that the card (which writes depth) still hides the
+      // screen-facing sprite when seen at an angle; at 0.04 m it washed oblique cards out.
+      glowPos[r.index * 3] = p.x - Math.sin(p.theta) * GLOW_BEHIND;
       glowPos[r.index * 3 + 1] = p.y;
-      glowPos[r.index * 3 + 2] = p.z - Math.cos(p.theta) * 0.04;
+      glowPos[r.index * 3 + 2] = p.z - Math.cos(p.theta) * GLOW_BEHIND;
     }
     stringGeo.attributes.position!.needsUpdate = true;
     glowGeo.attributes.position!.needsUpdate = true;
@@ -396,6 +424,7 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
     },
     update(dt, time) {
       let glowDirty = false;
+      let stringsDirty = false;
       // Camera position in the cards' (root-local) space, for the far-side shading.
       group.updateWorldMatrix(true, false);
       opts.camera.getWorldPosition(camLocal);
@@ -420,9 +449,14 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
         const dz = camLocal.z - p.z;
         const facing =
           (dx * Math.sin(p.theta) + dz * Math.cos(p.theta)) / (Math.hypot(dx, dz) || 1);
-        const sh = smoothstep(-0.15, 0.3, facing);
-        shade[i] = sh;
-        const g = r.glow * sh;
+        const sh = smoothstep(CARD_FADE_FACING[0], CARD_FADE_FACING[1], facing);
+        if (shade[i] !== sh) {
+          shade[i] = sh;
+          stringCol[i * 8 + 3] = sh;
+          stringCol[i * 8 + 7] = sh;
+          stringsDirty = true;
+        }
+        const g = r.glow * sh * sh;
         if (glowOut[i] !== g) {
           glowOut[i] = g;
           glowVal[i] = g;
@@ -439,6 +473,7 @@ export function createCards3D(opts: Cards3DOptions): Cards3DHandle {
       }
       mesh.instanceMatrix.needsUpdate = true;
       shadeAttr.needsUpdate = true;
+      if (stringsDirty) stringColAttr.needsUpdate = true;
       if (glowDirty) glowAttr.needsUpdate = true;
     },
   };
