@@ -67,6 +67,9 @@ export const STRINGS = {
   fallbackMessage:
     'Điện thoại này không mở được cây thông 3D. Em thử mở bằng Safari hoặc Chrome mới nhất nhé 🎄',
   fallbackListIntro: 'Bảy lời chúc trên cây thông, dành cho em:',
+  // ---- WebGL context lost (iOS may drop the GPU context under memory pressure) ----
+  contextLostMessage: 'Cây thông cần nghỉ một chút. Chạm để mở lại nhé 🎄',
+  contextLostButton: 'Mở lại',
 } as const;
 
 /** Toast after closing a gift: "Còn 3 hộp quà nữa 🎁". */

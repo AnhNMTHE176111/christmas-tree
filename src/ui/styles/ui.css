@@ -710,3 +710,29 @@
     transition: none;
   }
 }
+
+/* ---------- WebGL context lost note (src/ui/context-lost.ts) ---------- */
+.context-lost {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px calc(24px + var(--safe-right)) 32px calc(24px + var(--safe-left));
+  background: rgba(7, 11, 31, 0.72);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  color: var(--snow);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.5;
+  text-align: center;
+  pointer-events: auto;
+}
+.context-lost p {
+  margin: 0;
+  max-width: 320px;
+}

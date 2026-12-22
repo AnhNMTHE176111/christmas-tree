@@ -305,6 +305,7 @@ export function createGiftsFlow(deps: GiftsFlowDeps): GiftsFlow {
     // Persist at the moment the lid opens (plan 07): a reload from here on never tears again.
     freshOpen = !store.isBoxOpened(b.id);
     store.markBoxOpened(b.id);
+    store.flush(); // write now, not after the debounce: "lid opened ⇒ box opened" survives a reload
     b.opened = true;
     b.kind = kindOf(b.id);
 

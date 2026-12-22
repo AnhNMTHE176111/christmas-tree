@@ -12,13 +12,17 @@ export interface CanvasLike {
   getContext(id: string): unknown;
 }
 
-/** True if a WebGL2 or WebGL1 context can be created on a scratch canvas. Never throws. */
+/**
+ * True if a WebGL2 context can be created on a scratch canvas. Never throws. WebGL1 is not enough:
+ * three.js r163+ only renders with WebGL2, so a WebGL1-only browser gets the text fallback instead
+ * of a crash.
+ */
 export function hasWebGL(
   createCanvas: () => CanvasLike = () => document.createElement('canvas'),
 ): boolean {
   try {
     const canvas = createCanvas();
-    for (const id of ['webgl2', 'webgl', 'experimental-webgl']) {
+    for (const id of ['webgl2']) {
       const ctx = canvas.getContext(id);
       if (ctx) {
         // Free the scratch context right away (iOS limits live contexts).

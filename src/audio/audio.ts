@@ -299,6 +299,35 @@ export function createAudio(music: MusicContent, opts: AudioOptions = {}): AppAu
     src.start();
   }
 
+  // iOS can leave the AudioContext 'interrupted' / 'suspended' after the app comes back (call,
+  // Siri, another app took audio) and may refuse resume() outside a user gesture: retry on the next
+  // touch, which is a gesture.
+  const GESTURE_EVENTS = ['pointerdown', 'touchend'] as const;
+  let gestureArmed = false;
+  const onGesture = () => {
+    disarmGestureResume();
+    if (disposed || !unlocked || muted || hidden) return;
+    void resumeContext();
+    if (wantPlaying) startBgm(BGM_RESUME_FADE_MS);
+  };
+  function armGestureResume() {
+    if (!doc || gestureArmed || disposed) return;
+    gestureArmed = true;
+    for (const t of GESTURE_EVENTS) doc.addEventListener(t, onGesture, true);
+  }
+  function disarmGestureResume() {
+    if (!doc || !gestureArmed) return;
+    gestureArmed = false;
+    for (const t of GESTURE_EVENTS) doc.removeEventListener(t, onGesture, true);
+  }
+  const contextRunning = () => {
+    try {
+      return !Howler.ctx || Howler.ctx.state === 'running';
+    } catch {
+      return true;
+    }
+  };
+
   const onVisibility = () => {
     if (!doc || disposed) return;
     const nowHidden = doc.visibilityState === 'hidden';
@@ -307,7 +336,9 @@ export function createAudio(music: MusicContent, opts: AudioOptions = {}): AppAu
     if (hidden) {
       stopBgmSound();
     } else if (unlocked && !muted) {
-      void resumeContext();
+      void resumeContext().then(() => {
+        if (!contextRunning()) armGestureResume();
+      });
       if (wantPlaying) startBgm(BGM_RESUME_FADE_MS);
     }
     emit();
@@ -448,6 +479,7 @@ export function createAudio(music: MusicContent, opts: AudioOptions = {}): AppAu
       if (duckTimer !== null) clearTimeout(duckTimer);
       duckTimer = null;
       doc?.removeEventListener('visibilitychange', onVisibility);
+      disarmGestureResume();
       safe('unload', () => {
         bgm?.unload();
         for (const f of fileHowls.values()) f.howl.unload();
