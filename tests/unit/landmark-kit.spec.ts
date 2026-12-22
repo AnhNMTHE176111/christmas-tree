@@ -101,10 +101,30 @@ describe('landmark kit primitives (plan 16 §4)', () => {
     );
     const plateZ = (b: LandmarkBuild) => {
       const p = positions(b);
-      const tail = p.slice(-LANDMARK_PLATE_TRIANGLES * 9);
+      // The plate is the first block of the buffer (so it can be hidden by a drawRange offset).
+      const tail = p.slice(0, LANDMARK_PLATE_TRIANGLES * 9);
       return Math.max(...tail.filter((_, i) => i % 3 === 2));
     };
     expect(plateZ(high)).toBeGreaterThan(plateZ(flat) + 0.5);
+  });
+
+  it('setLabelVisible hides the plate with a drawRange offset, on every tier', () => {
+    const kit = new LandmarkKit().box(-1, 1, 0, 1, -1, 1, '#fff');
+    kit.detail(() => kit.blob(2, 1, 0, 0.4, '#0f0'));
+    const b = finish(kit, 'Homestay');
+    const range = () => ({ ...geometryOf(b).drawRange });
+    const plate = LANDMARK_PLATE_TRIANGLES * 3;
+    expect(range()).toEqual({ start: 0, count: b.triangles * 3 });
+    b.setLabelVisible(false);
+    expect(range()).toEqual({ start: plate, count: b.triangles * 3 - plate });
+    b.setTier('low');
+    expect(range()).toEqual({ start: plate, count: b.coreTriangles * 3 - plate });
+    b.setLabelVisible(true);
+    expect(range()).toEqual({ start: 0, count: b.coreTriangles * 3 });
+    // No plate: hiding it changes nothing.
+    const bare = finish(new LandmarkKit());
+    bare.setLabelVisible(false);
+    expect(geometryOf(bare).drawRange.start).toBe(0);
   });
 
   it('windows are deterministic per seed and respect skip', () => {

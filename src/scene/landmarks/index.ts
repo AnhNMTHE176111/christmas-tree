@@ -55,6 +55,8 @@ export const LANDMARK_BUDGETS: Readonly<Record<LandmarkSlug, number>> = {
 
 /** Fonts slower than this are not waited for: build with fallbacks, rebuild once they arrive. */
 export const LANDMARK_FONT_WAIT_MS = 3000;
+/** A name plate shows while its landmark is within ±24° of right behind the tree. */
+export const LABEL_MIN_BEHINDNESS = Math.cos((24 * Math.PI) / 180);
 /** Daylight comparison view (debug only). */
 const DAYLIGHT_SELF_LIGHT = 0.95;
 const DEFAULT_FOG_SCALE = landmarkUniforms.uFogScale.value;
@@ -342,6 +344,9 @@ export function createLandmarks(opts: LandmarksOptions): Landmarks {
           (rise === 0) !== (slot.rise === 0) ||
           (rise === 1) !== (slot.rise === 1);
         if (changed) applySlot(slot, rise);
+        // Name plates only on the landmark facing the camera: two neighbours' plates would
+        // otherwise land on the same spot of the screen (integration round, §17).
+        slot.build?.setLabelVisible(isolatedId !== null || b > LABEL_MIN_BEHINDNESS);
       }
       sign?.update(time);
     },

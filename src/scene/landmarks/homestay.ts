@@ -117,7 +117,8 @@ const MOULD_Y1 = 2.45;
 const LIP_Y0 = 2.62;
 const LIP_DEPTH = 0.42;
 /** Inner walls are lit from inside: a little self-light makes the room read "warm and on". */
-const ROOM_GLOW: FaceOptions = { glow: 0.22 };
+// Integration (track A): 0.22 → 0.4, the room read too dark at night from the phone camera.
+const ROOM_GLOW: FaceOptions = { glow: 0.4 };
 
 type P2 = readonly [number, number];
 
