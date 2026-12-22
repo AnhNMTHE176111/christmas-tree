@@ -32,7 +32,7 @@ export interface CardContent {
   accent?: string;
 }
 
-export type GiftKind = 'jumpscare' | 'bts-tickets' | 'toy' | 'jungkook' | 'chicken-feet';
+export type GiftKind = 'jumpscare' | 'bts-tickets' | 'toy' | 'jungkook' | 'frog-hotpot';
 
 export interface GiftContent {
   kind: GiftKind;

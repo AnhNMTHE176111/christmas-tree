@@ -12,7 +12,7 @@ const MAP = {
   box2: 'bts-tickets',
   box3: 'toy',
   box4: 'jungkook',
-  box5: 'chicken-feet',
+  box5: 'frog-hotpot',
 } as const;
 
 async function tear(page: Page, box: string) {

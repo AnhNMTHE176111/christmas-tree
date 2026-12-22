@@ -295,21 +295,6 @@
   text-align: center;
   pointer-events: none;
 }
-.legend__stars {
-  display: flex;
-  justify-content: center;
-  gap: 3px;
-  font-size: 17px;
-  line-height: 1;
-  color: var(--gold);
-  text-shadow:
-    0 0 8px rgba(255, 209, 102, 0.95),
-    0 0 16px rgba(240, 91, 181, 0.6);
-}
-.legend__stars i {
-  display: inline-block;
-  font-style: normal;
-}
 .legend__name {
   margin-top: 5px;
   font-family: var(--font-body);
@@ -323,12 +308,13 @@
     0 0 10px rgba(201, 167, 255, 0.95),
     0 0 22px rgba(142, 68, 255, 0.8);
 }
-.legend__rarity {
+.legend__group {
   margin-top: 3px;
   font-family: var(--font-body);
-  font-size: min(10.5px, calc(var(--cw) * 0.034));
-  font-weight: 600;
-  letter-spacing: 0.16em;
+  font-size: min(12px, calc(var(--cw) * 0.04));
+  font-weight: 700;
+  letter-spacing: 0.4em;
+  padding-left: 0.4em; /* balance the trailing letter-space so "BTS" stays centred */
   white-space: nowrap;
   text-transform: uppercase;
   color: var(--gold-pale);

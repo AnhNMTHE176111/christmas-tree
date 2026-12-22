@@ -245,7 +245,7 @@ export const GIFT_ICONS: Record<GiftKind, string> = {
   'bts-tickets': '🎫',
   toy: '💗',
   jungkook: '🐰',
-  'chicken-feet': '🍗',
+  'frog-hotpot': '🐸',
 };
 
 export interface IconAtlas {

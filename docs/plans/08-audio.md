@@ -108,3 +108,10 @@ music: { src: '/audio/bgm.mp3', volume: 0.5, loopStart: BGM_LOOP_START, loopEnd:
 - `tests/unit/music-button.spec.ts` (jsdom): `data-testid`, `aria-pressed`, `initialMuted`, `onToggle`, unlock khi bật lại, sync khi audio đổi từ nơi khác, dispose.
 - Smoke thủ công bằng Playwright Chromium (trang tạm, không commit): BGM load + phát (`bgmLoaded: true, playing: true`), 7 SFX synth chạy, duck, nút đổi `aria-pressed`, không có console error.
 - Acceptance "phát ngay trên iPhone Safari" và "loop không có khoảng lặng" cần nghe thử trên máy thật sau khi nối start screen (plan 10).
+
+### Ghi chú implement (2026-12-22): nhạc im trên iPhone Safari
+
+Chủ dự án báo: link GitHub Pages mở trên iPhone Safari không có nhạc, kể cả khi đã bấm nút nhạc; trên trình duyệt máy tính vẫn có nhạc.
+Nguyên nhân gần như chắc chắn: Howler dùng Web Audio (`html5: false`), và iOS phát Web Audio trong audio session "ambient", nên **công tắc gạt im lặng** bên hông iPhone tắt luôn tiếng (máy tính không có công tắc này).
+Sửa: `unlock()` đặt `navigator.audioSession.type = 'playback'` (Safari 16.4+) **trước** khi resume AudioContext, để trang phát nhạc như ứng dụng nghe nhạc, bất kể công tắc gạt.
+Unit test bao phủ; e2e headless không có công tắc gạt nên cần xác nhận trên iPhone thật.

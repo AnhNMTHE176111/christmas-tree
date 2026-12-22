@@ -43,6 +43,27 @@ export interface AudioOptions {
   doc?: Document | null;
   /** Default `console.warn`. */
   warn?: (message: string, detail?: unknown) => void;
+  /** Where `audioSession` lives (Safari 16.4+). Default `globalThis.navigator`; null = skip. */
+  nav?: { audioSession?: { type: string } } | null;
+}
+
+/**
+ * iOS plays Web Audio in the "ambient" session, which the ring/silent switch mutes: the music worked
+ * on desktop but stayed silent on the owner's iPhone (2026-12-22). The 'playback' session plays like
+ * a media app, whatever the switch says. Must run before the AudioContext resumes.
+ * Returns false when the browser has no `navigator.audioSession` (only iOS < 16.4 would miss it).
+ */
+export function preferPlaybackSession(
+  nav: { audioSession?: { type: string } } | null | undefined,
+): boolean {
+  const session = nav?.audioSession;
+  if (!session) return false;
+  try {
+    if (session.type !== 'playback') session.type = 'playback';
+    return session.type === 'playback';
+  } catch {
+    return false;
+  }
 }
 
 export interface AudioSnapshot {
@@ -119,6 +140,10 @@ export function createAudio(music: MusicContent, opts: AudioOptions = {}): AppAu
   const targetVolume = clamp01(music.volume);
   const duckLevel = Math.min(DUCK_LEVEL, targetVolume);
   const doc = opts.doc === undefined ? (globalThis.document ?? null) : opts.doc;
+  const nav =
+    opts.nav === undefined
+      ? ((globalThis.navigator as { audioSession?: { type: string } } | undefined) ?? null)
+      : opts.nav;
   const synth = createSynthCache();
 
   let disposed = false;
@@ -355,6 +380,8 @@ export function createAudio(music: MusicContent, opts: AudioOptions = {}): AppAu
         // Synth SFX bypass Howler's auto-resume, so never let Howler suspend the context.
         Howler.autoSuspend = false;
       });
+      // Before the context resumes: otherwise the iPhone's silent switch mutes all Web Audio.
+      preferPlaybackSession(nav);
       // resume() and play() must both run synchronously inside the user gesture (iOS Safari).
       const resumed = resumeContext();
       wantPlaying = true;

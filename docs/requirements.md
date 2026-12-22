@@ -18,7 +18,7 @@
 | Mục | Quyết định |
 |-----|-----------|
 | Số lượng | 5 hộp, mỗi hộp chứa đúng 1 món |
-| Danh sách quà | (a) Vật thể jumpscare · (b) Cặp vé concert BTS trong tương lai · (c) Vật 3D: dương vật giả · (d) Ca sĩ Jungkook (BTS) · (e) Hộp chân gà sả tắc |
+| Danh sách quà | (a) Vật thể jumpscare · (b) Cặp vé concert BTS trong tương lai · (c) Vật 3D: dương vật giả · (d) Ca sĩ Jungkook (BTS) · (e) Lẩu ếch (đổi từ chân gà sả tắc, 2026-12-22) |
 | Gán quà vào hộp | Ngẫu nhiên lần đầu tải trang, sau đó **cố định** (lưu `localStorage`). |
 | Mở hộp | Double-tap vào hộp → camera zoom vào hộp, hộp phóng to giữa màn hình |
 | Xé hộp | **3 lần vuốt**, mỗi lần theo **một hướng được chỉ dẫn** trên màn hình (mũi tên + chữ "Vuốt lên", v.v.). Vuốt đúng hướng → 1 mảng giấy gói bay ra. Sau lần 3 → nắp bật, quà hiện ra. |

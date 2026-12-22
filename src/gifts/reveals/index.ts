@@ -1,6 +1,6 @@
 import type { GiftKind } from '@/types';
 import { createBtsTicketsReveal } from './bts-tickets';
-import { createChickenFeetReveal } from './chicken-feet';
+import { createFrogHotpotReveal } from './frog-hotpot';
 import { createJumpscareReveal } from './jumpscare';
 import { createJungkookReveal } from './jungkook';
 import { createToyReveal } from './toy';
@@ -15,5 +15,5 @@ export const REVEALS: Record<GiftKind, () => GiftReveal> = {
   'bts-tickets': createBtsTicketsReveal,
   toy: createToyReveal,
   jungkook: createJungkookReveal,
-  'chicken-feet': createChickenFeetReveal,
+  'frog-hotpot': createFrogHotpotReveal,
 };

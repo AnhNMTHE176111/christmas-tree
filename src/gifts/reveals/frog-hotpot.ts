@@ -4,10 +4,10 @@ import { STRINGS } from '@/ui/strings';
 import type { GiftReveal } from './types';
 
 /**
- * Chicken feet (plan 07): photo + a perforated "PHIẾU ĐỔI QUÀ" voucher; tapping the voucher slams a
- * red "ĐÃ NHẬN" stamp on it (effect only, not persisted).
+ * Frog hotpot (plan 07; was chicken feet until 2026-12-22): photo + a perforated "PHIẾU ĐỔI QUÀ"
+ * voucher; tapping the voucher slams a red "ĐÃ NHẬN" stamp on it (effect only, not persisted).
  */
-export function createChickenFeetReveal(): GiftReveal {
+export function createFrogHotpotReveal(): GiftReveal {
   let voucher: HTMLButtonElement | null = null;
   return {
     mount(container, gift, ctx) {
@@ -15,7 +15,7 @@ export function createChickenFeetReveal(): GiftReveal {
       fig.className = 'reveal-photo reveal-photo--wide';
       const img = document.createElement('img');
       img.src = assetUrl(gift.image ?? '');
-      img.alt = STRINGS.chickenAlt;
+      img.alt = STRINGS.frogHotpotAlt;
       img.decoding = 'async';
       img.draggable = false;
       img.dataset.testid = 'reveal-image';

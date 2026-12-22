@@ -46,7 +46,7 @@ function panelTopOf(panel: HTMLElement): number {
  * Jungkook (plan 07, reworked 2026-12-22 after owner feedback "hiệu ứng tím lóe sáng … giống như
  * mở card xịn"): a gacha-style legendary card pull. Anticipation (dim, purple glow, light sucked
  * in) → white-violet flash, god-rays, shockwave, sparks → the card spins in and lands with an
- * overshoot (gradient border, foil sweep, SSR badge, stars; the cut-out photo pops out of the top)
+ * overshoot (gradient border, foil sweep, SSR badge, "BTS" under the name; the cut-out photo pops out of the top)
  * → idle (float, foil loop, aura, drifting sparkles/hearts, drag/auto parallax). Tap → bounce + bell.
  * DOM/CSS card + two canvas2D layers (glow/rays behind, sparks in front). `mount` resolves once the card
  * has landed, so the panel slides in after the burst.
@@ -84,9 +84,8 @@ export function createJungkookReveal(): GiftReveal {
                     <div class="legend__foil" aria-hidden="true"><i class="legend__foil-band"></i><i class="legend__glint"></i></div>
                     <span class="legend__badge">${STRINGS.legendBadge}</span>
                     <div class="legend__plate">
-                      <div class="legend__stars" aria-hidden="true"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div>
                       <div class="legend__name">${STRINGS.legendName}</div>
-                      <div class="legend__rarity">${STRINGS.legendRarity}</div>
+                      <div class="legend__group">${STRINGS.legendGroup}</div>
                     </div>
                   </div>
                 </div>
@@ -108,7 +107,6 @@ export function createJungkookReveal(): GiftReveal {
       const img = q<HTMLImageElement>('.legend__figure');
       const glint = q('.legend__glint');
       const badge = q('.legend__badge');
-      const stars = Array.from(el.querySelectorAll<HTMLElement>('.legend__stars i'));
       const flash = q('.legend__flash');
       img.src = assetUrl(gift.image ?? '');
       img.alt = STRINGS.jungkookAlt;
@@ -187,7 +185,7 @@ export function createJungkookReveal(): GiftReveal {
       };
 
       const st: LegendFxState = { charge: 0, rays: 0, raysSpin: 0.7, ring: 0, drift: 0 };
-      tweened.push(st, dim, aura, flash, spin, bounce, glint, badge, ...stars);
+      tweened.push(st, dim, aura, flash, spin, bounce, glint, badge);
       ctx.sfx('reveal-legendary');
       if (reduced) {
         setPhase('card');
@@ -237,14 +235,10 @@ export function createJungkookReveal(): GiftReveal {
           .call(land, [], LEGEND_LAND_AT)
           .fromTo(
             glint,
-            { xPercent: -170 },
-            { xPercent: 170, duration: 0.65, ease: 'power2.inOut' },
-            LEGEND_LAND_AT - 0.2,
-          )
-          .fromTo(
-            stars,
-            { scale: 0, opacity: 0 },
-            { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(3)', stagger: 0.07 },
+            // x: 0 — GSAP folds the CSS translateX(-170%) into px `x`; without zeroing it the
+            // band netted out to 0 and parked across the chest (owner feedback 2026-12-22).
+            { x: 0, xPercent: -170 },
+            { x: 0, xPercent: 170, duration: 0.65, ease: 'power2.inOut' },
             LEGEND_LAND_AT - 0.2,
           )
           .fromTo(

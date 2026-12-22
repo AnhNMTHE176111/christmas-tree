@@ -18,7 +18,7 @@ const FIXED_MAP = {
   box2: 'bts-tickets',
   box3: 'toy',
   box4: 'jungkook',
-  box5: 'chicken-feet',
+  box5: 'frog-hotpot',
 } as const;
 type BoxId = keyof typeof FIXED_MAP;
 
@@ -221,7 +221,7 @@ test.describe('gifts', () => {
             .not.toBe('');
           break;
         }
-        case 'chicken-feet': {
+        case 'frog-hotpot': {
           await expect(page.getByTestId('voucher-stamp')).toBeHidden();
           await page.getByTestId('voucher').click();
           await expect(page.getByTestId('voucher-stamp')).toBeVisible();
@@ -413,6 +413,13 @@ test.describe('gifts', () => {
         expect(s.left, info).toBeGreaterThanOrEqual(0);
         expect(s.right, info).toBeLessThanOrEqual(s.W);
         expect(s.right - s.left, info).toBeGreaterThan(0.5 * s.W);
+        // The white glint sweeps all the way across and leaves the card (it used to park mid-chest).
+        const glint = await page.evaluate(() => {
+          const g = document.querySelector('.legend__glint')!.getBoundingClientRect();
+          const c = document.querySelector('[data-testid="legend-card"]')!.getBoundingClientRect();
+          return { glintLeft: g.left, cardRight: c.right };
+        });
+        expect(glint.glintLeft, JSON.stringify(glint)).toBeGreaterThanOrEqual(glint.cardRight - 1);
         await closeReveal(page);
       });
     });

@@ -129,16 +129,16 @@ export const content: Content = {
     },
     {
       kind: 'jungkook',
-      title: 'Jungkook phiên bản giấy',
-      caption: 'Anh không mời được bản thật, nên đây là bản anh in được. Tim vẫn thật nhé.',
+      title: 'Jungkook',
+      caption: 'Jungkook cũng rất yêu em, không thua gì Gấu đâu...',
       // Real photo is in (owner, 2026-12-22; was TODO(owner)): background removed, transparent WebP.
       image: '/images/gifts/jungkook.webp',
     },
     {
-      kind: 'chicken-feet',
-      title: 'Một hộp chân gà sả tắc',
-      caption: 'Phiếu đổi 1 hộp chân gà sả tắc, giao tận tay, không giới hạn thời hạn.',
-      image: '/images/gifts/chicken-feet.webp', // TODO(owner): real photo
+      kind: 'frog-hotpot',
+      title: 'Một nồi lẩu ếch',
+      caption: 'Phiếu đổi 1 bữa lẩu ếch măng cay cho hai đứa, anh bao, không giới hạn thời hạn.',
+      image: '/images/gifts/frog-hotpot.webp', // owner's photo (2026-12-22); was chicken feet
     },
   ],
   // Default track: "Jingle Bells Calm" – Kevin MacLeod, CC BY 4.0 (details in src/audio/bgm-credit.ts).
@@ -176,7 +176,7 @@ export const GIFT_KINDS: readonly GiftKind[] = [
   'bts-tickets',
   'toy',
   'jungkook',
-  'chicken-feet',
+  'frog-hotpot',
 ];
 const SWIPE_DIRS = new Set(['up', 'down', 'left', 'right']);
 

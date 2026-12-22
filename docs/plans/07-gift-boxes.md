@@ -129,3 +129,15 @@ Theo phản hồi chủ dự án ("tách nền ra, và khi mở ra jungkook thì
 - **Hiệu năng**: chỉ animate transform/opacity; 2 canvas2D DPR ≤ 2, canvas trước chỉ vẽ khi còn tia; sprite hạt vẽ sẵn 1 lần; vòng frame dùng `scene3d.onFrame` (không rAF riêng), `dt` nhân `globalTimeline.timeScale` để `setAnimationSpeed` của test áp dụng cho cả hạt.
 - **Reduced motion**: không canvas, không xoay/lật, không vòng lặp CSS; chỉ nền tối + hào quang + thẻ mờ dần vào 0,45 s.
 - **Test/debug**: `.legend[data-phase]` (`charge|burst|card|idle`) + `data-seen`; `legendTime()` trên node gốc (giây GSAP từ lúc mount) để chụp ảnh đúng nhịp. Unit `tests/unit/legend-fx.spec.ts` (timeline, layout 4 cỡ màn, hạt xoắn ốc/burst/drag độc lập frame-rate, alpha, tia); e2e `gifts.spec.ts`: đủ 4 pha, ảnh có alpha (góc = 0, thân = 255), tap nảy, không còn node sau khi đóng, căn giữa ±8 % ở 430×932 và 375×667, reduced motion.
+
+### Ghi chú implement (2026-12-22): chân gà → lẩu ếch
+
+Chủ dự án đổi quà thứ 5 từ "hộp chân gà sả tắc" sang **lẩu ếch**, kèm ảnh thật (`public/images/gifts/frog-hotpot.webp`, 1024², ~192 KB).
+Kind đổi `chicken-feet` → `frog-hotpot` (file reveal, icon 🐸, chuỗi phiếu đổi quà). Cách thể hiện giữ nguyên: ảnh + phiếu đổi quà bấm để đóng dấu "ĐÃ NHẬN".
+State cũ trong localStorage vẫn an toàn: `giftMap` không khớp content thì được sinh lại từ cùng seed, và vì kind mới đứng đúng vị trí kind cũ nên hộp nào cũng giữ nguyên món quà.
+
+### Ghi chú implement (2026-12-22): chỉnh thẻ Jungkook theo phản hồi
+
+- Title "Jungkook phiên bản giấy" đổi thành "Jungkook". Caption mới: "Jungkook cũng rất yêu em, không thua gì Gấu đâu...".
+- Bỏ 5 sao và dòng "Huyền thoại · tỉ lệ rơi 0,01%"; dưới tên chỉ còn "BTS".
+- Sửa lỗi vệt sáng trắng chéo đứng yên giữa ngực. GSAP đọc `translateX(-170%)` của CSS thành `x` tính bằng px, nên tween `xPercent -170 → 170` cộng lại thành 0 và vệt sáng dừng ngay giữa thẻ. Tween giờ đặt `x: 0`, nên vệt sáng quét qua hết thẻ rồi ra ngoài. Có e2e kiểm tra vệt sáng đã nằm hẳn bên phải thẻ.

@@ -141,7 +141,7 @@ describe('store: actions & derived', () => {
       box2: 'bts-tickets',
       box3: 'toy',
       box4: 'jungkook',
-      box5: 'chicken-feet',
+      box5: 'frog-hotpot',
     } as const;
     expect(store.setGiftMap({ ...fixed })).toBe(true);
     expect(store.get().giftMap).toEqual(fixed);

@@ -24,7 +24,7 @@ describe('seededRng (mulberry32)', () => {
 });
 
 describe('shuffle', () => {
-  const input = ['jumpscare', 'bts-tickets', 'toy', 'jungkook', 'chicken-feet'];
+  const input = ['jumpscare', 'bts-tickets', 'toy', 'jungkook', 'frog-hotpot'];
 
   it('returns a permutation and does not mutate the input', () => {
     const copy = input.slice();

@@ -102,7 +102,14 @@ const fx = vi.hoisted(() => {
 
 vi.mock('howler', () => ({ Howl: fx.FakeHowl, Howler: fx.Howler }));
 
-import { createAudio, DUCK_LEVEL, getAudio, loopRange, type AppAudio } from '@/audio/audio';
+import {
+  createAudio,
+  DUCK_LEVEL,
+  getAudio,
+  loopRange,
+  preferPlaybackSession,
+  type AppAudio,
+} from '@/audio/audio';
 
 const music: MusicContent = { src: '/audio/bgm.mp3', volume: 0.5, credit: 'x' };
 const bgmHowl = () => fx.FakeHowl.instances[0]!;
@@ -242,6 +249,37 @@ describe('audio: unlock + playback', () => {
     // idempotent
     await a.unlock();
     expect(h.calls.filter((c) => c[0] === 'play')).toHaveLength(1);
+  });
+
+  it('switches iOS to the playback audio session so the silent switch cannot mute the music', async () => {
+    const nav = { audioSession: { type: 'auto' } };
+    const a = make(music, { nav });
+    expect(nav.audioSession.type).toBe('auto'); // untouched until the start tap
+    await a.unlock();
+    expect(nav.audioSession.type).toBe('playback');
+    expect(a.isPlaying()).toBe(true);
+    // Browsers without the API (desktop, old iOS) still unlock normally.
+    a.dispose();
+    const b = make(music, { nav: {} });
+    await b.unlock();
+    expect(b.isPlaying()).toBe(true);
+  });
+
+  it('preferPlaybackSession reports whether the session could be set', () => {
+    expect(preferPlaybackSession(null)).toBe(false);
+    expect(preferPlaybackSession({})).toBe(false);
+    expect(preferPlaybackSession({ audioSession: { type: 'ambient' } })).toBe(true);
+    const locked = {
+      audioSession: {
+        get type() {
+          return 'ambient';
+        },
+        set type(_v: string) {
+          throw new Error('nope');
+        },
+      },
+    };
+    expect(preferPlaybackSession(locked)).toBe(false);
   });
 
   it('plays the chorus sprite when looping by sprite', async () => {
