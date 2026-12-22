@@ -53,6 +53,15 @@ export const STRINGS = {
 
   // ---- First-visit hint (plan 03/05) ----
   dragHint: 'Kéo để xoay cây',
+
+  // ---- Start screen & fallback (plan 10) ----
+  startTitlePrefix: 'Giáng sinh của',
+  startSubtitle: 'Một cây thông, mười tấm thiệp, năm hộp quà.',
+  startButton: 'Chạm để mở 🎄',
+  startLoadingAria: 'Đang tải',
+  fallbackMessage:
+    'Điện thoại này không mở được cây thông 3D. Em thử mở bằng Safari hoặc Chrome mới nhất nhé 🎄',
+  fallbackListIntro: 'Mười lời chúc trên cây thông, dành cho em:',
 } as const;
 
 /** Toast after closing a gift: "Còn 3 hộp quà nữa 🎁". */
@@ -91,4 +100,19 @@ export function progressLabel(viewed: number, total = 9): string {
 export function remainingCardsToast(remaining: number): string {
   const n = Math.max(1, Math.floor(remaining));
   return `Còn ${n} thiệp nữa mới mở được thiệp này`;
+}
+
+/** Start screen loading line: "Đang tải… 42%". */
+export function startLoadingLabel(percent: number): string {
+  return `Đang tải… ${clampPercent(percent)}%`;
+}
+
+/** Button label after an early tap while assets are still loading: "Đang chuẩn bị… 73%". */
+export function startPreparingLabel(percent: number): string {
+  return `Đang chuẩn bị… ${clampPercent(percent)}%`;
+}
+
+/** Rounds to an integer percentage within 0..100 (NaN → 0). */
+export function clampPercent(percent: number): number {
+  return Number.isFinite(percent) ? Math.min(100, Math.max(0, Math.round(percent))) : 0;
 }
