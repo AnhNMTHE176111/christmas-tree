@@ -12,7 +12,9 @@ test('first-visit drag hint shows once, a drag dismisses it, and it never return
 
   const hint = page.getByTestId('drag-hint');
   await expect(hint).toHaveText('Kéo để xoay cây');
-  await expect(hint).toHaveClass(/is-visible/, { timeout: 5000 });
+  // Shown after HINT_DELAY_S of GSAP time. With software GL under load, frames can take > 0.5 s and
+  // GSAP's lag smoothing then advances only ~33 ms per frame, so allow far more real time.
+  await expect(hint).toHaveClass(/is-visible/, { timeout: 20_000 });
   expect((await xmas(page, (d) => d.state())).seenHint).toBe(false);
 
   const box = (await page.locator('#scene').boundingBox())!;

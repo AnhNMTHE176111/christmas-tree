@@ -260,6 +260,13 @@ export const CARD_RESTORE_S = 0.8;
  */
 export const CARD_REAPPEAR_S = 0.45;
 export const CARD_REAPPEAR_AT = 0.4;
+
+/**
+ * Upper bound for one shader warm-up step at boot. compileAsync polls KHR_parallel_shader_compile;
+ * if the context is lost meanwhile the poll never completes. Warm-up only saves a hitch later, so it
+ * must never hold the start button: after this the boot moves on (programs compile on first use).
+ */
+export const WARMUP_MAX_MS = 4_000;
 /** Star unlock sequence: look up at the star. */
 export const STAR_FOCUS = { yOffset: 0.2, distance: 5.5, duration: 1.2 };
 /** Return to the default view this long after the unlock if the user does nothing. */

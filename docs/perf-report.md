@@ -77,6 +77,8 @@ Slow 3G: 2 s, ~400 kbps), cache trống. "Start enabled" = nút "Chạm để m�
 ¹ Trước: toàn bộ boot (context WebGL, PMREM, dựng cảnh) chạy trong cùng task với script, trước
 first paint. Sau: boot dời sang sau frame đầu (`requestAnimationFrame → setTimeout`).
 
+Thời gian tới `ready` trên GL phần mềm (swiftshader, 3 lần): trước 3.5–6.4 s, sau 2.5–3.5 s.
+
 Mục tiêu: first paint < 1 s trên 4G ✔, bấm được < 5 s trên 4G ✔ (biên ~0.4 s), Slow 3G không kẹt ✔.
 
 Dung lượng (gzip/br qua mạng) — tổng **2 791 KB**:
@@ -117,6 +119,8 @@ Dung lượng (gzip/br qua mạng) — tổng **2 791 KB**:
   color space phụ thuộc target) bằng `compileAsync` (KHR_parallel_shader_compile nếu có), kể cả các
   vật chưa có trong scene (mesh quà toy, vật liệu băng giấy mờ dần), rồi `initTexture` mọi texture.
 - PMREM (`RoomEnvironment`) dời khỏi task dựng cảnh thành một bước riêng.
+- Mỗi bước warm-up bị chặn tối đa `WARMUP_MAX_MS` = 4 s: nếu context mất giữa chừng, `compileAsync`
+  không bao giờ xong; warm-up chỉ là tối ưu nên boot đi tiếp thay vì giữ nút Start.
 - Còn lại: task 485 ms (tạo context WebGL ~200 ms + Howler ~110 ms + dựng cảnh ~65 ms) và 637 ms
   (PMREM, compile đồng bộ bên trong three). Cả hai nằm sau start screen; muốn bỏ 637 ms phải nướng
   sẵn env map thành ảnh (mục 8).
@@ -132,6 +136,7 @@ Dung lượng (gzip/br qua mạng) — tổng **2 791 KB**:
 | iOS: sau cuộc gọi / Siri, AudioContext "interrupted" không tự chạy lại | Khi tab hiện lại mà context chưa chạy → chờ chạm kế tiếp để resume + phát lại nhạc | `audio.spec.ts` |
 | Probe WebGL nhận WebGL1 nhưng three r188 cần WebGL2 → crash thay vì fallback | `hasWebGL()` chỉ nhận `webgl2` | `fallback.spec.ts` |
 | Debug `faceObject` trả về trước khi camera thật cập nhật (test chạm lệch trên GL phần mềm) | Chờ 2 frame sau khi bay xong | spam test ổn định 8/8 dưới tải |
+| Test drag hint flaky dưới tải (GSAP lag smoothing kéo dài 1.5 s delay khi frame > 0.5 s) | Timeout thực 5 s → 20 s | `hint.spec.ts` |
 
 ## 7. iOS Safari — rà soát code
 
