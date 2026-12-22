@@ -168,11 +168,14 @@ export function webFontCssReady(doc: Document | undefined = globalThis.document)
   ).then(() => undefined);
 }
 
-/** document.fonts.load for one CSS font shorthand; resolves immediately without the API. */
-export function loadFont(spec: string): Promise<void> {
+/**
+ * document.fonts.load for one CSS font shorthand; resolves immediately without the API. Pass `text`
+ * to load the unicode-range subsets that text needs (e.g. Vietnamese: without it only Latin loads).
+ */
+export function loadFont(spec: string, text?: string): Promise<void> {
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
   if (!fonts || typeof fonts.load !== 'function') return Promise.resolve();
-  return webFontCssReady().then(() => fonts.load(spec).then(() => undefined));
+  return webFontCssReady().then(() => fonts.load(spec, text).then(() => undefined));
 }
 
 /** Lets the browser paint (and handle the tap) between scene warm-up chunks. */

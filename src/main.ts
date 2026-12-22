@@ -1,7 +1,7 @@
 import './ui/styles/base.css';
 import { version } from '../package.json';
 import { Controller } from '@/interaction/controller';
-import { Fog, Group, Mesh } from 'three';
+import { Fog, Group, Mesh, Vector3 } from 'three';
 import { CameraRig } from '@/interaction/camera-rig';
 import {
   CAMERA_DEFAULT_DISTANCE,
@@ -16,9 +16,10 @@ import {
 } from '@/config';
 import { Gestures } from '@/interaction/gestures';
 import { Picker } from '@/interaction/picker';
-import { createAppScene } from '@/scene/app-scene';
-import { buildWorld } from '@/scene/world';
-import { attachDebug, extendDebug } from '@/debug/debug-api';
+import { createAppScene, type SceneHandles } from '@/scene/app-scene';
+import { buildWorld, type World } from '@/scene/world';
+import { isLandmarkId } from '@/scene/landmarks/layout';
+import { attachDebug, extendDebug, type XmasDebug } from '@/debug/debug-api';
 import { content, validateContent } from '@/content';
 import { createCards3D } from '@/cards/cards-3d';
 import { createCardsFlow } from '@/cards/cards-flow';
@@ -36,6 +37,45 @@ import { createMusicButton } from '@/ui/music-button';
 import { createStartScreen } from '@/ui/start-screen';
 import { createToast } from '@/ui/toast';
 import type { GiftKind, PerfTier, SwipeDir } from '@/types';
+
+/**
+ * Debug URL parameters of the background ring (plan 16 §5.8, needs ?debug=1):
+ * `landmark=<id>` isolates it and faces it, `daylight=1` = colour check view,
+ * `view=photo&az=&el=&dist=&ty=` = free camera around it (degrees / metres, like the plan's harness).
+ */
+function applyLandmarkQuery(debug: XmasDebug, app: SceneHandles, world: World): void {
+  const q = new URLSearchParams(window.location.search);
+  const id = q.get('landmark');
+  if (!isLandmarkId(id)) return;
+  debug.landmarks.isolate(id, { daylight: q.get('daylight') === '1' });
+  void debug.landmarks.faceLandmark(id, { duration: 0 });
+  if (q.get('view') !== 'photo') return;
+  const num = (key: string, fallback: number) => {
+    const v = Number(q.get(key));
+    return q.has(key) && Number.isFinite(v) ? v : fallback;
+  };
+  const az = (num('az', -20) * Math.PI) / 180;
+  const el = (num('el', 6) * Math.PI) / 180;
+  const dist = num('dist', 11);
+  const ty = num('ty', 3);
+  const slot = world.landmarks.slotObject(id);
+  const eye = new Vector3();
+  const look = new Vector3();
+  // Registered after the rig's tick: overrides its camera pose every frame.
+  app.tick(() => {
+    slot.updateWorldMatrix(true, false);
+    eye
+      .set(
+        Math.sin(az) * Math.cos(el) * dist,
+        ty + Math.sin(el) * dist,
+        Math.cos(az) * Math.cos(el) * dist,
+      )
+      .applyMatrix4(slot.matrixWorld);
+    look.set(0, ty, 0).applyMatrix4(slot.matrixWorld);
+    app.camera.position.copy(eye);
+    app.camera.lookAt(look);
+  });
+}
 
 /** Block browser-level zoom gestures that ignore touch-action on some Safari versions (plan 01). */
 function lockBrowserGestures(): void {
@@ -97,7 +137,12 @@ function boot(): void {
   // Rig runs first each frame so every object sees the final camera of this frame.
   app.tick((dt) => rig.update(dt));
 
-  const world = buildWorld(app, { reducedMotion, forcedTier: parseForcedTier() });
+  const world = buildWorld(app, {
+    reducedMotion,
+    forcedTier: parseForcedTier(),
+    backdrop: content.backdrop,
+    recipientName: content.recipientName,
+  });
   // Keep the fog band where it was designed relative to the (fitted) default camera distance.
   app.onResize(() => {
     if (!(app.scene.fog instanceof Fog)) return;
@@ -128,6 +173,8 @@ function boot(): void {
   const card1 = cards3d.focusTargetOf(1);
   rig.setDefaultYaw(-card1.theta);
   rig.setYaw(-card1.theta);
+  // The LED sign (ring slot 0) sits right behind the tree in that first view (plan 16).
+  world.landmarks.setFrontTheta(card1.theta);
 
   const uiRoot = document.getElementById('ui')!;
   handleContextLoss({
@@ -246,6 +293,9 @@ function boot(): void {
     audioTimeoutMs: AUDIO_GATE_MS,
     tasks: [
       () => world.ornaments.buildEnv(),
+      // Background ring: waits for its fonts (≤ 3 s), then builds the sign + 5 landmarks, so the
+      // warm-up below compiles their programs too.
+      () => world.landmarks.ready,
       // Scene programs, then the hidden card/gift extras: separate tasks so a tap can land between.
       () => world.postfx.warmUp(),
       () => world.postfx.warmUp(warmGroup),
@@ -262,7 +312,10 @@ function boot(): void {
   }).then(() => {
     start.enableStart();
     // ready = scene built + preload done + frames rendered (the start screen may still show).
-    if (debug) debug.ready = true;
+    if (debug) {
+      applyLandmarkQuery(debug, app, world);
+      debug.ready = true;
+    }
     const later = collectImageUrls({ cards: [], gifts: content.gifts });
     for (const url of later) void loadImage(url).catch(() => undefined);
   });
@@ -287,6 +340,8 @@ function boot(): void {
         world.ornaments.excludeCards(cards3d.placements());
         giftBoxes.applyLayout(store.get().seed, cards3d.focusTargetOf(1).theta);
         gifts.syncFromState();
+        // New seed, new card 1 angle: keep the LED sign behind the tree in the default view.
+        world.landmarks.setFrontTheta(cards3d.focusTargetOf(1).theta);
       },
       // ---- Gifts (plan 07 / 11)
       setGiftMap: (map: Record<string, GiftKind>) => {

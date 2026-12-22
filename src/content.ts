@@ -150,6 +150,19 @@ export const content: Content = {
     loopEnd: BGM_LOOP_END,
     credit: BGM_CREDIT,
   },
+  // Background ring around the tree (plan 16): LED sign + 5 places that matter to us.
+  // TODO(owner): edit the LED sign text and the name plates of the places here.
+  backdrop: {
+    sign: { line1: 'Merry Christmas', line2: 'Nguyệt' }, // line2 defaults to recipientName
+    showLabels: true,
+    labels: {
+      'thang-long-capital': 'Thăng Long\nCapital',
+      'fpt-university': 'Đại học\nFPT',
+      'dai-hoc-cong-doan': 'Đại học\nCông đoàn',
+      'tay-ho-riverview': 'Tây Hồ\nRiverview',
+      homestay: 'Homestay',
+    },
+  },
 };
 
 export const CARD_COUNT = 7;
