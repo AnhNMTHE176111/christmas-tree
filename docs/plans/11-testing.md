@@ -149,3 +149,11 @@ Job `test` trong workflow (plan 12): `npm ci` → `npm run check` → `npx playw
 
 - `tests/e2e/landmarks.spec.ts`: thứ tự vòng + hợp đồng builder, hướng nhìn đầu tiên (biển LED sau cây, trên ngôi sao, không chạm nút nhạc), chữ có dấu, kéo thật trái → phải / phải → trái, từng ô ở 0° và ±18°, ẩn nửa gần + ngân sách draw call/tam giác, tier low, không cản thiệp/quà/kéo/pinch, chập chờn, reduced motion, 3 viewport. Ảnh chụp ở `test-results/landmarks/`.
 - Chạy song song nhiều worktree: `:4173` có thể đang là preview của worktree khác (Vite còn chặn preview thứ hai của cùng project bằng command-lock). Dùng một config Playwright cục bộ đổi cổng + `--bypass-lock` thay vì giết tiến trình của người khác.
+
+## Ghi chú implement (Opus, 2026-12-22, sửa CI run 51063621393)
+
+- **Chờ boot theo CI**: `READY_TIMEOUT_MS` trong `helpers.ts` là 60 s khi có `CI`, 15 s khi chạy máy. Trên runner, GL phần mềm từng boot quá 15 s (`sign fits 1280×800`, mobile-chromium). Lý do skip/lỗi in ra đúng số giây đã chờ.
+- **Không dùng `page.setViewportSize` để làm màn hình cao hơn trên WebKit.** Profile iPhone 14 Pro Max có viewport 430×740. Đổi sang 430×932 trên trang đang chạy thì `innerHeight` lên 932, nhưng `documentElement.clientHeight` và vùng hit-test vẫn là 740. Nút ✕ của panel quà nằm dưới y = 740 nên không bấm được (`<html> intercepts pointer events`, timeout 120 s). Đây là lỗi giả lập của Playwright WebKit, iPhone thật không gặp. Hai test toy/Jungkook ở 430×932 giờ đặt viewport lúc tạo context bằng `test.use({ viewport })`, giống `card-paper.spec.ts`.
+- `tearOpen` chờ panel quà tối đa 30 s. Intro "legendary" của Jungkook chạy trước panel, và ở vài fps thì lag smoothing của GSAP kéo dài nó quá 10 s.
+- **`skipStart()` chờ 2 frame** sau `toDefault(0)`, cùng lý do với `faceObject`. Trước đây đọc vị trí màn hình ngay sau boot có thể thấy pose intro cũ. Test "first view" của landmarks đã xanh nhầm trên mobile-chromium vì vậy; WebKit đo đúng pose nên đỏ. Assertion được sửa theo §5.5 của plan 16 (tên bên phải ngôi sao), xem plan 16 §17.7.
+- WebKit trên Windows (chạy ở máy) hay mất context WebGL rồi tự reload, nên lỗi WebKit cục bộ không đáng tin. Hãy đối chiếu với CI (Linux) trước khi kết luận.

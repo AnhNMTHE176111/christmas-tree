@@ -2092,3 +2092,9 @@ Người làm: Opus, 2026-12-22. File: `src/scene/landmarks/homestay.ts`, `tests
 
 - Không thấy bug.
 - Lưu ý cho track A và các builder khác: `aGlow` là `Float32Array`, nên glow 1.4 đọc lại thành 1.3999999. Test kiểu `g >= 1.4` sẽ trượt. Spec của homestay so với ngưỡng có dung sai (`> 1.399`, `> 1.599`).
+
+### 17.7 Ghi chú implement – mâu thuẫn ở acceptance 2 (Opus, 2026-12-22, sửa CI)
+
+- Acceptance 2 ghi "mép dưới của khung tên cao hơn đỉnh ngôi sao", nhưng §5.5, bố cục đã chiếu thử (tên ở y 112–174 px trên 430×739) và câu hỏi mở số 1 (đã chốt "vòm + tên bên cạnh ngôi sao") đều đặt tên **bên phải** ngôi sao, ngang tầm ngôi sao. Ở góc nhìn mặc định thật, tên ở y ≈ 121–164 px, đỉnh sao ≈ 108 px.
+- Test cũ chỉ xanh trên mobile-chromium vì `skipStart()` chưa chờ frame: camera còn ở pose intro (xa, cao) khi đo. WebKit trên CI render kịp frame nên đo đúng pose mặc định và đỏ.
+- Phương án nhỏ nhất: giữ thiết kế, sửa test theo §5.5. Tên phải nằm bên phải ngôi sao (`name.x > star.right`), không lọt khỏi mép trên, và bắt đầu trên đáy ngôi sao (không tụt xuống thân cây). Vẫn giữ kiểm tra không chạm nút nhạc. Fable cần sửa câu chữ của acceptance 2 cho khớp.
