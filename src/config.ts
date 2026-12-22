@@ -171,3 +171,75 @@ export const WHEEL_ZOOM_PER_PX = 0.0012;
 // ---------- Picking (plan 05) ----------
 export const LAYER_PICKABLE = 1;
 export const HIT_PROXY_SCALE = 1.4;
+
+// ---------- Assets (plan 12) ----------
+/**
+ * Resolve a path inside public/ against Vite's base URL (GitHub Pages serves under /<repo>/).
+ * Never hardcode "/images/..." in code; always go through this helper.
+ */
+export function assetUrl(path: string): string {
+  if (/^(?:[a-z]+:)?\/\//i.test(path) || path.startsWith('data:')) return path;
+  const base = import.meta.env.BASE_URL || '/';
+  return base.replace(/\/?$/, '/') + path.replace(/^\/+/, '');
+}
+
+// ---------- Cards on the tree (plan 06) ----------
+export const CARD_WIDTH = 0.34;
+export const CARD_HEIGHT = 0.44;
+/** Cards 1..9 are spread over [min, max] × TREE_HEIGHT in 9 equal bands, jittered by ±jitter·H. */
+export const CARD_Y_RANGE: [number, number] = [0.22, 0.86];
+export const CARD_Y_JITTER = 0.03;
+export const CARD_THETA_JITTER = 0.25;
+/** ρ = (outermost tiered radius around the card's height) × this. */
+export const CARD_RADIUS_FACTOR = 1.06;
+export const CARD_MIN_DISTANCE = 0.45;
+export const CARD_LAYOUT_ATTEMPTS = 20;
+export const CARD_TILT = (5 * Math.PI) / 180;
+export const CARD_SWAY_AMPLITUDE = 0.06;
+export const CARD_SWAY_SPEED = 1.3;
+/** Unviewed cards pulse 1 ↔ 1.04 every 2 s. */
+export const CARD_PULSE = 0.04;
+export const CARD_PULSE_PERIOD_S = 2;
+/** Hanging string: from the card top up to (ρ·0.8, y + 0.18) on the canopy. */
+export const CARD_STRING_INSET = 0.8;
+export const CARD_STRING_RISE = 0.18;
+export const CARD_STRING_OPACITY = 0.6;
+/** Card face brightness multiplier: keeps cream under the bloom threshold so text stays crisp. */
+export const CARD_FACE_BRIGHTNESS = 0.82;
+/** Canvas cell per card in the texture atlas (≈ card aspect 0.34:0.44). */
+export const CARD_TEXTURE_CELL = { w: 396, h: 512 };
+export const CARD_TEXTURE_ANISOTROPY = 4;
+export const CARD_GLOW_SIZE = 0.75;
+/** Hit proxy size (plan 06: 0.5 × 0.6). */
+export const CARD_HIT_SIZE = { w: 0.5, h: 0.6 };
+/** Pick occluder (invisible cone on the PICKABLE layer) so cards behind the tree aren't tappable. */
+export const PICK_OCCLUDER_RADIUS = 0.5;
+
+// Card open / close choreography (plan 06)
+export const CARD_FOCUS_DISTANCE = 1.6;
+export const CARD_FLY_S = 0.9;
+export const CARD_SWITCH_FLY_S = 0.6;
+export const CARD_OPEN_SCALE = 1.35;
+export const CARD_FLIP_S = 0.7;
+/** Overlay starts opening when the camera flight is this far along. */
+export const CARD_OVERLAY_AT = 0.6;
+export const CARD_OVERLAY_IN_S = 0.4;
+export const CARD_OVERLAY_OUT_S = 0.3;
+export const CARD_CROSSFADE_S = 0.25;
+export const CARD_RESTORE_S = 0.8;
+/** Star unlock sequence: look up at the star. */
+export const STAR_FOCUS = { yOffset: 0.2, distance: 5.5, duration: 1.2 };
+/** Return to the default view this long after the unlock if the user does nothing. */
+export const STAR_UNLOCK_RETURN_S = 2;
+/** Tapping the unlocked star: fly close to the top, star "blooms". */
+export const TOP_FOCUS_DISTANCE = 3.2;
+export const STAR_BLOOM_SCALE = 1.6;
+export const STAR_BURST_PARTICLES = 200;
+export const STAR_BURST_S = 1.4;
+export const CONFETTI_PIECES = 42;
+export const CONFETTI_S = 3;
+
+// ---------- UI (plan 03) ----------
+export const TOAST_MS = 2500;
+export const HINT_DELAY_S = 1.5;
+export const HINT_SHOW_S = 3;
