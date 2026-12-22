@@ -8,3 +8,8 @@ coverage
 *.log
 .claude/settings.local.json
 .claude/worktrees/
+
+# plan 16: local-only landmark harness and third-party reference photos
+landmark-harness.html
+landmark-shot.mjs
+assets/inbox/

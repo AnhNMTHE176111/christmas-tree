@@ -23,6 +23,7 @@ Một trang web tĩnh, mở trên iPhone 14 Pro Max / Safari, hiện cây thông
 | 11 | `11-testing.md` | Vitest unit, Playwright e2e, debug API `window.__xmas` | tất cả |
 | 12 | `12-deploy.md` | GitHub Actions → GitHub Pages | 01 |
 | 13 | `13-qa-checklist.md` | Checklist tay trên máy thật + hiệu năng | tất cả |
+| 16 | `16-background-landmarks.md` | Vòng nền quanh cây: biển LED "Merry Christmas" + 5 công trình kỷ niệm (6 track song song) | 04, 05, 11, 14 |
 
 ## Thứ tự milestone (Opus làm theo đúng thứ tự này)
 
