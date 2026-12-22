@@ -146,12 +146,20 @@ const WHITE = new Color(1, 1, 1);
 /** Solid (vertex-coloured) part: all uvs sample the white atlas cell. */
 function solid(geo: BufferGeometry, color: Color): BufferGeometry {
   const r = cellRect(WHITE_CELL);
-  const c = { u0: (r.u0 + r.u1) / 2, u1: (r.u0 + r.u1) / 2, v0: (r.v0 + r.v1) / 2, v1: (r.v0 + r.v1) / 2 };
+  const c = {
+    u0: (r.u0 + r.u1) / 2,
+    u1: (r.u0 + r.u1) / 2,
+    v0: (r.v0 + r.v1) / 2,
+    v1: (r.v0 + r.v1) / 2,
+  };
   return paint(mapUv(geo, c), color);
 }
 
 function merge(parts: BufferGeometry[]): BufferGeometry {
-  const geo = mergeGeometries(parts.map((p) => (p.index ? p : p)), false);
+  const geo = mergeGeometries(
+    parts.map((p) => (p.index ? p : p)),
+    false,
+  );
   if (!geo) throw new Error('gift box: geometry merge failed');
   parts.forEach((p) => p.dispose());
   return geo;
@@ -173,7 +181,10 @@ function bandGeometry(k: number, cell: number, ribbon: Color): BufferGeometry {
   ];
   const geos: BufferGeometry[] = [];
   for (const s of sides) {
-    const paper = paint(mapUv(new PlaneGeometry(s.width, BAND_H), rect, 0, undefined, vRange), WHITE);
+    const paper = paint(
+      mapUv(new PlaneGeometry(s.width, BAND_H), rect, 0, undefined, vRange),
+      WHITE,
+    );
     paper.rotateY(s.rotY);
     paper.translate(s.x, 0, s.z);
     geos.push(paper);
@@ -203,7 +214,12 @@ function lidGeometry(cell: number, ribbon: Color, inside: Color): BufferGeometry
   mapUv(lid, rect, 8, 12);
   mapUv(lid, rect, 16, 24, [0.4, 0.58]);
   const wr = cellRect(WHITE_CELL);
-  const mid = { u0: (wr.u0 + wr.u1) / 2, u1: (wr.u0 + wr.u1) / 2, v0: (wr.v0 + wr.v1) / 2, v1: (wr.v0 + wr.v1) / 2 };
+  const mid = {
+    u0: (wr.u0 + wr.u1) / 2,
+    u1: (wr.u0 + wr.u1) / 2,
+    v0: (wr.v0 + wr.v1) / 2,
+    v1: (wr.v0 + wr.v1) / 2,
+  };
   mapUv(lid, mid, 12, 16);
   paint(lid, inside, 12, 16);
   const e = 0.005;
@@ -282,12 +298,7 @@ export function createGiftBoxes(opts: GiftBoxesOptions): GiftBoxesHandle {
   faded.depthWrite = false;
   const glowTex = createGlowTexture();
 
-  const light = new PointLight(
-    GIFT_POINT_LIGHT.color,
-    0,
-    GIFT_POINT_LIGHT.distance,
-    1.6,
-  );
+  const light = new PointLight(GIFT_POINT_LIGHT.color, 0, GIFT_POINT_LIGHT.distance, 1.6);
   light.name = 'gift-light';
   group.add(light);
 
@@ -432,7 +443,9 @@ export function createGiftBoxes(opts: GiftBoxesOptions): GiftBoxesHandle {
     });
     b.parts.visible = wasVisible;
     b.staticMesh.geometry.dispose();
-    b.staticMesh.geometry = geos.length ? (mergeGeometries(geos, false) ?? new BufferGeometry()) : new BufferGeometry();
+    b.staticMesh.geometry = geos.length
+      ? (mergeGeometries(geos, false) ?? new BufferGeometry())
+      : new BufferGeometry();
     geos.forEach((g) => g.dispose());
   }
 

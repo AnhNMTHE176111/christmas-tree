@@ -78,3 +78,6 @@ Sau 1,5 s vào scene, nếu `state.seenHint === false` và chưa có drag: hiệ
 - Hint "Kéo để xoay cây": `src/ui/hint.ts` (`createDragHint(parent, onDone)`), lên lịch bằng `gsap.delayedCall` 1,5 s, hiện 3 s; `controller.onFirstDrag` gọi `dismiss()`; `onDone` → `store.setSeenHint()`. Không tạo khi `seenHint = true`.
 - Picker: hit trúng mesh có `userData.pickOccluder` → trả `null` (chặn mọi thứ phía sau). Plan 06 dùng một nón occluder trong tán; M4 nhớ đặt hộp quà ngoài nón này (bán kính đáy 0.75 m ở y = 0.42).
 - Yaw mặc định = `-θ` của thiệp 1 (`rig.setDefaultYaw` + `setYaw` lúc boot).
+
+## Ghi chú implement (Opus, 2026-12-22, M4)
+- Khoảng cách mặc định giờ fit cả vòng hộp quà (xem plan 07): ≈ 9,9 m ở 430×739, ≈ 12,3 m ở 430×932; `DISTANCE_MAX` 10 → 12.5; pitch mặc định 0.1; target y 1.85.

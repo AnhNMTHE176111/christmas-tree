@@ -85,3 +85,21 @@ Lần đầu chạy: shuffle 5 `GiftKind` bằng seeded RNG (seed state), lưu `
 - Mảng giấy ôm hộp khó khớp hình: dùng 3 `PlaneGeometry` phẳng đặt sát 3 mặt (trước/trái/phải) lệch ra 0.004 để tránh z-fighting; mặt sau không cần vì camera luôn nhìn từ trước khi tear (camera yaw được set hướng vào mặt trước hộp lúc focusing).
 - Swipe bị nhận nhầm là drag trong mode `tear`: mode `tear` không emit drag.
 - Jumpscare quá mạnh gây khó chịu: giới hạn 1,5 s, âm lượng 0.6, có reduced-motion.
+
+## Ghi chú implement (Opus, 2026-12-22, M4)
+File: `src/gifts/{box-layout,gift-textures,gift-boxes,confetti-3d,tear-machine,tear-hint,tear-flow,reveal-host}.ts`, `src/gifts/reveals/{types,index,jumpscare,bts-tickets,toy,jungkook,chicken-feet}.ts`. CSS ở `src/ui/styles/ui.css` (+ token mới trong `tokens.css`).
+
+**Lệch plan (phương án nhỏ nhất):**
+- **Góc vòng hộp tính từ góc thiệp 1** (`θ_i = θ_thiệp1 + i·72° + BOX_ANGLE_OFFSET`, offset = 0) thay vì `i·72° + 20°` cố định. Lý do: yaw mặc định = −θ_thiệp1 (seed ngẫu nhiên), nên với góc cố định thì ở góc nhìn mặc định có lúc 1 hộp nằm ngay sau thân cây (không thấy). Neo vào thiệp 1 thì luôn có 1 hộp chính giữa phía trước, 2 hộp ở ±72°, 2 hộp ló ra hai bên thân ở ±144°. Hộp trước nằm thấp hơn thiệp 1 nhiều (thiệp ≥ 0,8 m), không che thiệp (đã kiểm tia pick). Bán kính vòng vẫn 1.9.
+- **Khung hình mặc định**: muốn thấy trọn 2 hộp ở ±72° (bề ngang ≈ ±2,2 m) trên màn dọc thì camera phải lùi xa: `handleResize` fit theo `max(cây, CAMERA_FIT_HALF_WIDTH=2.22 m ở độ sâu 0.59 m)`, `CAMERA_FIT_WIDTH` 0.92 → 0.95. Kết quả ≈ 9,9 m ở 430×739 (viewport iPhone 14 Pro Max của Playwright/Safari có thanh công cụ) và ≈ 12,3 m ở 430×932. Vì vậy `DISTANCE_MAX` 10 → **12.5** (plan 05). `CAMERA_DEFAULT_PITCH` 0.028 → 0.1, `CAMERA_TARGET.y` 1.9 → 1.85. Sương (`FOG_NEAR/FAR`) được dời theo khoảng cách fit (main.ts) để cây không bị mờ khi camera lùi.
+- **Draw call**: mỗi hộp lúc idle là **1 mesh gộp** (thân + 3 dải giấy + nắp + nơ, dùng chung 1 `MeshStandardMaterial` với atlas hoạ tiết 4×2 ô + vertex color). Chỉ hộp đang được xé mới chuyển sang các phần rời (`setArticulated`), đóng lại thì "bake" lại thành 1 mesh. Bóng/ánh sáng dưới 5 hộp là 1 mesh gộp. Scene 32 → 38 draw call (5 hộp + 1 bóng).
+- **Giấy gói = 3 dải ngang quanh 4 mặt** (trên → dưới là thứ tự xé), mỗi dải mang luôn đoạn ruy băng của nó, thay vì 3 tấm phẳng trước/trái/phải: nhìn từ mọi góc hộp đều được gói (hộp phía sau cây quay mặt sau về camera) và từ phía trước thấy rõ từng mảng bay đi. Mở xong: thân hộp trơn (màu giấy tối 22%), nắp mở 110°, nơ bật lên rồi biến mất, ánh sáng + emoji nhỏ của món quà lơ lửng.
+- **Tự phát sáng nhẹ** (`BOX_SELF_LIGHT`, chèn vào shader qua `onBeforeCompile`) vì mặt hộp hướng về camera gần như không nhận ánh sáng (đèn ấm nằm trong cây). Không thêm đèn cảnh để mặt đất không sáng thêm.
+- Camera khi xé: `GIFT_FOCUS` distance 2.9, target = hộp nâng + 0.08 (plan: 2.0 và +0.25) để hộp nằm trên hint, không bị hint che. Khi reveal: lùi 5.2 m và nhìn thấp hơn 0.45 m để hộp + vật 3D (toy) nằm ở 40% trên, panel ở dưới.
+- Hủy (✕) chỉ có trong pha `tearing` (nút ✕ chỉ hiện khi đã có hint) — đơn giản hoá việc huỷ giữa lúc camera đang bay.
+- Interface reveal: `mount(container, gift, ctx)` với `ctx = { scene3d, sfx, vibrate, reducedMotion, replay, stage, panel, delay }` (plan ghi `audio`; dùng hook `sfx` giống cards-flow, M5 nối audio). `mount` trả Promise thì host chờ (jumpscare dọa xong mới hiện panel). `replay = true` khi xem lại: jumpscare **không dọa lại**.
+- Tap đơn vào hộp chưa mở: hộp lắc nhẹ + toast "Chạm hai lần để mở hộp quà 🎁" (hẹn 380 ms bằng timer thật, huỷ nếu tap thứ hai tới). Không có trong plan, thêm để người nhận biết cách mở.
+- Khi tập trung vào hộp: ẩn progress chip (`body.is-gift-focus`), nút ✕ huỷ đặt ở **góc trên trái** để không đụng nút nhạc (M5, góc trên phải).
+- Vibrate bọc try/catch (`navigator.vibrate` không có trên iOS Safari).
+- Toy: `getToyMesh()` dựng 1 lần, dùng lại (MeshPhysicalMaterial → shader riêng; M5 có thể gọi trước để làm nóng shader). Kéo trên vùng phía trên panel (`.reveal-drag`) để xoay/nghiêng vật.
+- Placeholder ảnh quà (picsum) chưa đúng chủ đề (vd. `jumpscare-after` là ảnh rừng) — TODO(owner) như plan 02.

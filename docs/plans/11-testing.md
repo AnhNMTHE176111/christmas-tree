@@ -103,3 +103,10 @@ Job `test` trong workflow (plan 12): `npm ci` → `npm run check` → `npx playw
 - Toast tự ẩn bằng timer thật (không theo GSAP timeScale) để e2e chạy 8× vẫn đọc được.
 - `npm run e2e` dọn `test-results/` lúc bắt đầu; ảnh duyệt mắt `cards.png`/`card-overlay.png` chụp bằng `scripts/probe.mjs` sau khi chạy e2e.
 - Unit mới: `content.spec`, `store.spec` (jsdom cho `?reset=1`), `card-layout.spec`, `strings.spec`.
+
+## Ghi chú implement (Opus, 2026-12-22, M4)
+- Debug API thêm: `setGiftMap(map)` (gọi `store.setGiftMap`, kiểm tra đủ 5 box / mỗi kind 1 lần, rồi dựng lại trạng thái 3D), `beginTear(boxId)` (resolve khi hint bước 1 đã hiện), `showGift(boxId)` (xem lại quà đã mở), `tearSwipe(dir)`, `giftState()` → `{phase, boxId, step}`, `revealOpen()`, `giftsIdle()`. `closeOverlay()` giờ đóng cả reveal (hoặc huỷ nếu đang xé); `overlayOpen()` tính cả quà. `flags.reducedMotion` gán được từ test và jumpscare đọc nó.
+- **Touch trên software GL**: mỗi sự kiện CDP chỉ được giao sau 1 frame (vài trăm ms ở swiftshader), nên swipe 6 điểm kéo dài ~4 s (> 600 ms → không phải swipe) và 2 tap cách nhau > 320 ms. `swipe()`/`doubleTapAt()` trong helpers gửi `Input.dispatchTouchEvent` kèm **`timestamp`** cách nhau 33 ms → `PointerEvent.timeStamp` đúng như tay thật. WebKit: `__xmas.swipe(dir)`; double-tap bằng 2 `touchscreen.tap`.
+- `tests/e2e/gifts.spec.ts`: double-tap thật + swipe thật (box2), swipe sai, reload không xé lại (double-tap → reveal, tap đơn → reveal), tap đơn hộp chưa mở, huỷ giữa chừng không ghi state, 5 test tham số cho từng reveal (kiểm nội dung riêng: vé lật, 18+ và mesh toy, ảnh tải được, 25 tim, dấu "ĐÃ NHẬN"), mở cả 5 → toast cuối, jumpscare reduced-motion.
+- Unit mới: `tear-machine.spec.ts`, `box-layout.spec.ts`; `store.spec` thêm `setGiftMap`; `strings.spec` thêm chuỗi quà.
+- `scripts/probe.mjs`: env `VIEWPORT=430x932` và `PROBE_WAIT=ms`.

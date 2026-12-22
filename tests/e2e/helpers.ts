@@ -79,7 +79,18 @@ export interface XmasTestApi {
   closeOverlay(): Promise<void>;
   overlayOpen(): boolean;
   starUnlocked(): boolean;
+  // ---- Gifts (M4)
+  setGiftMap(map: Record<string, string>): void;
+  beginTear(boxId: string): Promise<void>;
+  showGift(boxId: string): Promise<void>;
+  swipe(dir: SwipeDir): void;
+  giftState(): { phase: string; boxId: string | null; step: number };
+  revealOpen(): boolean;
+  giftsIdle(): Promise<void>;
+  flags: { reducedMotion: boolean };
 }
+
+export type SwipeDir = 'up' | 'down' | 'left' | 'right';
 
 /** Run a function against window.__xmas in the page. */
 export function xmas<T>(
@@ -166,4 +177,91 @@ export async function drag(
     }
     await page.mouse.up();
   }
+}
+
+/**
+ * Two real taps 120 ms apart (plan 11 `doubleTapAt`). On Chromium the touches go through CDP with
+ * explicit timestamps: with software GL each input event is delivered a frame (hundreds of ms)
+ * late, which would otherwise stretch the pair beyond the 320 ms double-tap window.
+ */
+export async function doubleTapAt(page: Page, x: number, y: number) {
+  const browser = page.context().browser()?.browserType().name();
+  if (browser !== 'chromium') {
+    await tapAt(page, x, y);
+    await page.waitForTimeout(120);
+    await tapAt(page, x, y);
+    return;
+  }
+  const cdp = await page.context().newCDPSession(page);
+  const pt = [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+  const t0 = Date.now() / 1000;
+  for (const [type, t] of [
+    ['touchStart', 0],
+    ['touchEnd', 0.05],
+    ['touchStart', 0.12],
+    ['touchEnd', 0.17],
+  ] as const) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : pt,
+      timestamp: t0 + t,
+    });
+  }
+  await cdp.detach();
+}
+
+/** Rotate the tree so `name` faces the camera, then double-tap its real screen position. */
+export async function doubleTapObject(page: Page, name: string) {
+  await xmas(page, (d, n) => d.faceObject(n as string), name);
+  const pos = await xmas(page, (d, n) => d.screenPositionOf(n as string), name);
+  expect(pos.visible, `${name} should be visible and pickable at its screen position`).toBe(true);
+  await doubleTapAt(page, pos.x, pos.y);
+  return pos;
+}
+
+const SWIPE_VEC: Record<SwipeDir, [number, number]> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
+/**
+ * Swipe (plan 11): real touch via CDP `Input.dispatchTouchEvent` on Chromium (6 intermediate points,
+ * 140 px). Software GL renders at a few fps, so each CDP event takes hundreds of ms to be delivered;
+ * explicit event timestamps 33 ms apart keep the gesture a ~200 ms swipe as the page sees it.
+ * On WebKit (no CDP) the swipe is injected with `__xmas.swipe(dir)`.
+ */
+export async function swipe(page: Page, dir: SwipeDir, from?: { x: number; y: number }) {
+  const browser = page.context().browser()?.browserType().name();
+  if (browser !== 'chromium') {
+    await xmas(page, (d, a) => d.swipe(a as SwipeDir), dir);
+    return;
+  }
+  const vp = page.viewportSize()!;
+  const start = from ?? { x: vp.width / 2, y: vp.height * 0.45 };
+  const [vx, vy] = SWIPE_VEC[dir];
+  const dist = 140;
+  const steps = 6;
+  const t0 = Date.now() / 1000;
+  const cdp = await page.context().newCDPSession(page);
+  const pt = (x: number, y: number) => [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: pt(start.x, start.y),
+    timestamp: t0,
+  });
+  for (let i = 1; i <= steps; i++) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: pt(start.x + (vx * dist * i) / steps, start.y + (vy * dist * i) / steps),
+      timestamp: t0 + 0.033 * i,
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+    timestamp: t0 + 0.033 * (steps + 1),
+  });
+  await cdp.detach();
 }

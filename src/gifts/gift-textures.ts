@@ -150,7 +150,8 @@ function drawPattern(
       g.globalAlpha = 0.85;
       const s = step / 2;
       for (let r = 0; r < n * 2; r++)
-        for (let c = 0; c < n * 2; c++) if ((r + c) % 2 === 0) g.fillRect(x0 + c * s, y0 + r * s, s, s);
+        for (let c = 0; c < n * 2; c++)
+          if ((r + c) % 2 === 0) g.fillRect(x0 + c * s, y0 + r * s, s, s);
       g.globalAlpha = 1;
       g.fillStyle = base;
       for (let r = 0; r < n; r++)

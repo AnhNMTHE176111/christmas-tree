@@ -194,7 +194,11 @@ export function createGiftsFlow(deps: GiftsFlowDeps): GiftsFlow {
   function focusView(b: GiftBox, duration: number): FlyToOptions {
     return {
       yaw: -b.placement.theta,
-      target: { x: 0, y: GIFT_FOCUS.lift + GIFT_FOCUS.lookUp, z: Math.hypot(b.placement.x, b.placement.z) },
+      target: {
+        x: 0,
+        y: GIFT_FOCUS.lift + GIFT_FOCUS.lookUp,
+        z: Math.hypot(b.placement.x, b.placement.z),
+      },
       distance: GIFT_FOCUS.distance,
       pitch: GIFT_FOCUS.pitch,
       duration,
