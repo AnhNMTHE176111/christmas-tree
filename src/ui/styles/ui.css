@@ -539,7 +539,9 @@
   -webkit-backdrop-filter: blur(var(--glass-blur));
   backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
-  box-shadow: 0 0 40px rgba(255, 209, 102, 0.18), 0 10px 30px rgba(7, 11, 31, 0.5);
+  box-shadow:
+    0 0 40px rgba(255, 209, 102, 0.18),
+    0 10px 30px rgba(7, 11, 31, 0.5);
   color: var(--snow);
   text-align: center;
   overflow-y: auto;
@@ -723,9 +725,11 @@
   border: 1px solid var(--ticket-line);
   box-shadow: 0 8px 24px rgba(7, 11, 31, 0.55);
   /* punched notches on the perforation line */
-  -webkit-mask: radial-gradient(circle 9px at 31% 0, transparent 98%, black) top / 100% 51% no-repeat,
+  -webkit-mask:
+    radial-gradient(circle 9px at 31% 0, transparent 98%, black) top / 100% 51% no-repeat,
     radial-gradient(circle 9px at 31% 100%, transparent 98%, black) bottom / 100% 51% no-repeat;
-  mask: radial-gradient(circle 9px at 31% 0, transparent 98%, black) top / 100% 51% no-repeat,
+  mask:
+    radial-gradient(circle 9px at 31% 0, transparent 98%, black) top / 100% 51% no-repeat,
     radial-gradient(circle 9px at 31% 100%, transparent 98%, black) bottom / 100% 51% no-repeat;
 }
 .ticket__stub {

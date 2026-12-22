@@ -133,9 +133,9 @@ describe('tear machine', () => {
   });
 
   it('rejects malformed tear sequences', () => {
-    expect(
-      tearReducer(initialTearState, { ...begin, sequence: ['up', 'down'] }).effects,
-    ).toEqual([]);
+    expect(tearReducer(initialTearState, { ...begin, sequence: ['up', 'down'] }).effects).toEqual(
+      [],
+    );
     expect(
       tearReducer(initialTearState, {
         ...begin,
