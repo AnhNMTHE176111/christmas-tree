@@ -5,9 +5,10 @@ test('first-visit drag hint shows once, a drag dismisses it, and it never return
   page,
 }, testInfo) => {
   const errors = trackErrors(page);
-  // Normal speed so the hint stays up long enough to interact with it.
+  // Skip the start screen but keep normal speed so the hint stays up long enough to interact with.
   const ready = await boot(page, { skipStart: false });
   await skipIfNoWebGL(page, testInfo, ready);
+  await xmas(page, (d) => d.skipStart());
 
   const hint = page.getByTestId('drag-hint');
   await expect(hint).toHaveText('Kéo để xoay cây');

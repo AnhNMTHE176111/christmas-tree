@@ -203,6 +203,31 @@ describe('audio: safety before unlock', () => {
   });
 });
 
+describe('audio: load()', () => {
+  it('resolves on the BGM load event', async () => {
+    const a = make();
+    let done = false;
+    const p = a.load().then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    bgmHowl().opts.onload?.();
+    await p;
+    expect(done).toBe(true);
+    // Already loaded → resolves immediately.
+    await expect(a.load()).resolves.toBeUndefined();
+  });
+
+  it('resolves (never rejects) when the BGM fails or is missing', async () => {
+    const a = make();
+    const p = a.load();
+    bgmHowl().opts.onloaderror?.(0, 'HTTP 404');
+    await expect(p).resolves.toBeUndefined();
+    a.dispose();
+    const b = make({ ...music, src: '' });
+    await expect(b.load()).resolves.toBeUndefined();
+  });
+});
+
 describe('audio: unlock + playback', () => {
   it('unlock resumes the context and fades the BGM from 0 to music.volume over 1.5 s', async () => {
     const a = make();

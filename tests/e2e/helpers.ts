@@ -59,6 +59,18 @@ export async function waitReady(page: Page, opts: BootOptions = {}): Promise<boo
 export interface XmasTestApi {
   ready: boolean;
   skipStart(): Promise<void>;
+  /** Past the start screen (tap or skipStart). */
+  started(): boolean;
+  audio(): {
+    unlocked: boolean;
+    muted: boolean;
+    playing: boolean;
+    bgmLoaded: boolean;
+    bgmFailed: boolean;
+    ducked: boolean;
+    lastSfx: string | null;
+    sfxCount: number;
+  };
   setAnimationSpeed(mult: number): void;
   screenPositionOf(name: string): { x: number; y: number; visible: boolean };
   faceObject(name: string): Promise<void>;

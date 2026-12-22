@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Group, PerspectiveCamera } from 'three';
 import { CameraRig, shortestAngle } from '@/interaction/camera-rig';
-import { AUTO_ROTATE_IDLE_S, DISTANCE_MAX, DISTANCE_MIN, PITCH_MAX, PITCH_MIN } from '@/config';
+import {
+  AUTO_ROTATE_IDLE_S,
+  CAMERA_DEFAULT_PITCH,
+  CAMERA_TARGET,
+  DISTANCE_MAX,
+  DISTANCE_MIN,
+  PITCH_MAX,
+  PITCH_MIN,
+} from '@/config';
 
 const makeRig = () => {
   const cam = new PerspectiveCamera(45, 430 / 932, 0.1, 100);
@@ -62,5 +70,59 @@ describe('CameraRig', () => {
     expect(shortestAngle(0, Math.PI / 2)).toBeCloseTo(Math.PI / 2);
     expect(shortestAngle(0, 2 * Math.PI - 0.1)).toBeCloseTo(-0.1);
     expect(shortestAngle(10 * Math.PI, 0.2)).toBeCloseTo(0.2);
+  });
+});
+
+describe('CameraRig flights (intro / restore)', () => {
+  it('a zero-duration flyTo applies instantly, clamps pitch and keeps the shortest yaw path', async () => {
+    const { rig, cam } = makeRig();
+    rig.setYaw(0.1);
+    await rig.flyTo({ yaw: Math.PI * 2 - 0.1, pitch: 0.9, distance: 15, duration: 0 });
+    expect(rig.isBusy()).toBe(false);
+    expect(rig.pitch).toBe(PITCH_MAX);
+    expect(rig.distance).toBe(15);
+    expect(rig.yaw).toBeCloseTo(-0.1, 6);
+    // The camera sits above the target when pitched up.
+    rig.update(1 / 60);
+    expect(cam.position.y).toBeGreaterThan(rig.target.y);
+  });
+
+  it('restoreDefault returns to the fitted default pose', async () => {
+    const { rig } = makeRig();
+    rig.handleResize();
+    rig.zoomBy(2);
+    rig.setPitch(0.3);
+    await rig.restoreDefault(0);
+    expect(rig.distance).toBeCloseTo(rig.getDefaultDistance(), 6);
+    expect(rig.pitch).toBeCloseTo(CAMERA_DEFAULT_PITCH, 6);
+    expect(rig.getState().target).toEqual(CAMERA_TARGET);
+  });
+
+  it('user input is ignored while a flight is running', () => {
+    const { rig } = makeRig();
+    void rig.flyTo({ distance: 9, duration: 10 });
+    expect(rig.isBusy()).toBe(true);
+    const before = rig.getState();
+    rig.rotateBy(1);
+    rig.fling(5);
+    rig.zoomBy(2);
+    rig.setPitch(0.3);
+    expect(rig.yaw).toBe(before.yaw);
+    expect(rig.yawVelocity).toBe(0);
+    expect(rig.pitch).toBe(before.pitch);
+  });
+
+  it('resize keeps the relative zoom and the default yaw is remembered', () => {
+    const { rig, cam } = makeRig();
+    rig.handleResize();
+    const fit = rig.getDefaultDistance();
+    rig.zoomBy(1.25);
+    const ratio = rig.distance / fit;
+    cam.aspect = 1.6;
+    cam.updateProjectionMatrix();
+    rig.handleResize();
+    expect(rig.distance / rig.getDefaultDistance()).toBeCloseTo(ratio, 6);
+    rig.setDefaultYaw(1.2);
+    expect(rig.getDefaultYaw()).toBe(1.2);
   });
 });

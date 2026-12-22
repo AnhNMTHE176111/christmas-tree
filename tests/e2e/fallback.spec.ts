@@ -4,10 +4,7 @@ import { content } from '../../src/content';
 /**
  * WebGL fallback (plan 10 / plan 11 §fallback.spec): Chromium with WebGL disabled must show the
  * polite message and all 10 wishes as text.
- * TODO(M5 integration): remove the `test.skip(true, …)` below once main.ts uses
- * hasWebGL()/showFallback() from src/ui/fallback.ts.
  */
-test.skip(true, 'wired in integration');
 
 test.use({
   launchOptions: { args: ['--disable-webgl', '--disable-webgl2', '--disable-3d-apis'] },
