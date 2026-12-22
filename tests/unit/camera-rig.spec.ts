@@ -4,6 +4,7 @@ import { CameraRig, shortestAngle } from '@/interaction/camera-rig';
 import {
   AUTO_ROTATE_IDLE_S,
   CAMERA_DEFAULT_PITCH,
+  CAMERA_MIN_HEIGHT,
   CAMERA_TARGET,
   DISTANCE_MAX,
   DISTANCE_MIN,
@@ -35,6 +36,26 @@ describe('CameraRig', () => {
     expect(rig.pitch).toBe(PITCH_MAX);
     rig.setPitch(-5);
     expect(rig.pitch).toBe(PITCH_MIN);
+  });
+
+  it('never sinks the camera below the ground when zoomed out and pitched down', async () => {
+    const { rig, cam } = makeRig();
+    rig.zoomBy(0.001);
+    rig.setPitch(-5);
+    step(rig, 0.1);
+    expect(cam.position.y).toBeGreaterThanOrEqual(CAMERA_MIN_HEIGHT - 1e-6);
+    // Pitched down first, then zoomed out: still above ground.
+    const b = makeRig();
+    b.rig.zoomBy(100);
+    b.rig.setPitch(-5);
+    b.rig.zoomBy(0.001);
+    step(b.rig, 0.1);
+    expect(b.cam.position.y).toBeGreaterThanOrEqual(CAMERA_MIN_HEIGHT - 1e-6);
+    // A flight asking for a low pitch far away is floored too.
+    const c = makeRig();
+    await c.rig.flyTo({ pitch: -1, distance: 40, duration: 0 });
+    step(c.rig, 0.1);
+    expect(c.cam.position.y).toBeGreaterThanOrEqual(CAMERA_MIN_HEIGHT - 1e-6);
   });
 
   it('fits the tree on a narrow portrait screen', () => {

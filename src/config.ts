@@ -149,6 +149,11 @@ export const CAMERA_DEFAULT_DISTANCE = 7.2;
 export const CAMERA_DEFAULT_PITCH = 0.1;
 export const PITCH_MIN = -0.15;
 export const PITCH_MAX = 0.35;
+/**
+ * Lowest camera height above the ground (m). Pitching down while zoomed out used to sink the camera
+ * below the ground disc (single-sided, so it vanished and the sky showed underneath).
+ */
+export const CAMERA_MIN_HEIGHT = 0.6;
 export const DISTANCE_MIN = 4.5;
 /** Plan 05 had 10; the fitted default on a 430×932 viewport needs ≈ 12.2 to frame all 5 boxes. */
 export const DISTANCE_MAX = 12.5;

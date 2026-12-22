@@ -6,6 +6,7 @@ import {
   AUTO_ROTATE_SPEED,
   CAMERA_DEFAULT_DISTANCE,
   CAMERA_DEFAULT_PITCH,
+  CAMERA_MIN_HEIGHT,
   CAMERA_FIT_DEPTH,
   CAMERA_FIT_HALF_WIDTH,
   CAMERA_FIT_WIDTH,
@@ -119,7 +120,13 @@ export class CameraRig {
 
   setPitch(p: number): void {
     if (this.busy) return;
-    this.pitch = clamp(p, PITCH_MIN, PITCH_MAX);
+    this.pitch = clamp(p, Math.max(PITCH_MIN, this.minPitch(this.distance)), PITCH_MAX);
+  }
+
+  /** Lowest pitch that keeps the camera CAMERA_MIN_HEIGHT above the ground at `distance`. */
+  minPitch(distance: number): number {
+    const s = (CAMERA_MIN_HEIGHT - this.target.y) / Math.max(distance, 1e-3);
+    return Math.asin(clamp(s, -1, 1));
   }
 
   /** factor > 1 zooms in (distance shrinks). */
@@ -227,10 +234,12 @@ export class CameraRig {
 
   private apply(): void {
     this.root.rotation.y = this.yaw;
-    const cp = Math.cos(this.pitch);
+    // Never let the camera sink under the ground (zoomed out + pitched down, or a flight).
+    const pitch = Math.max(this.pitch, this.minPitch(this.distance));
+    const cp = Math.cos(pitch);
     this.camera.position.set(
       this.target.x,
-      this.target.y + Math.sin(this.pitch) * this.distance,
+      this.target.y + Math.sin(pitch) * this.distance,
       this.target.z + cp * this.distance,
     );
     this.camera.lookAt(this.target);
