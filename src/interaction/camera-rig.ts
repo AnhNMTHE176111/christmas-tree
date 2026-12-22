@@ -68,6 +68,8 @@ export class CameraRig {
   private fitDistance = CAMERA_DEFAULT_DISTANCE;
   private defaultYaw = 0;
   private readonly fly = { yaw: 0, pitch: 0, distance: 0, tx: 0, ty: 0, tz: 0 };
+  /** Resolver of the running flight's promise (settled early if a new flight replaces it). */
+  private settleFlight: (() => void) | null = null;
 
   constructor(
     private readonly camera: PerspectiveCamera,
@@ -186,7 +188,13 @@ export class CameraRig {
     this.yawVelocity = 0;
     this.autoBlend = 0;
     gsap.killTweensOf(f);
+    // A replaced flight never completes: settle its promise now, or whoever awaits it (a card
+    // close, a gift restore) would hang forever with gestures still locked.
+    const replaced = this.settleFlight;
+    this.settleFlight = null;
+    replaced?.();
     return new Promise((resolve) => {
+      this.settleFlight = resolve;
       gsap.to(f, {
         ...to,
         duration: opts.duration ?? CAMERA_FLY_S,
@@ -200,6 +208,7 @@ export class CameraRig {
         onComplete: () => {
           this.busy = false;
           this.idleTime = 0;
+          if (this.settleFlight === resolve) this.settleFlight = null;
           resolve();
         },
       });

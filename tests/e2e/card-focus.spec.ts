@@ -42,8 +42,10 @@ test.describe('card focus', () => {
     await page.getByTestId('card-close').click();
     await expect(page.getByTestId('card-overlay')).toBeHidden();
     await expect.poll(() => xmas(page, (d) => d.cardVisibility(2))).toBe(1);
-    // The card is tappable again right away.
+    // The card is tappable again once the camera is back (gestures unlock after the flight).
+    await expect.poll(() => xmas(page, (d) => d.gestureMode())).toBe('orbit');
     await tapObject(page, 'card:2');
+    await expect(page.getByTestId('card-overlay')).toBeVisible();
     await expect(page.locator('.card-panel')).toHaveAttribute('data-card-id', '2');
     await expect.poll(() => xmas(page, (d) => d.cardVisibility(2))).toBe(0);
   });

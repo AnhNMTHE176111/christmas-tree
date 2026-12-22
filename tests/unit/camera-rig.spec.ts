@@ -119,6 +119,18 @@ describe('CameraRig flights (intro / restore)', () => {
     expect(rig.getState().target).toEqual(CAMERA_TARGET);
   });
 
+  it('a flight replaced by another one still settles (awaiting code never hangs)', async () => {
+    const { rig } = makeRig();
+    let firstDone = false;
+    const first = rig.flyTo({ distance: 9, duration: 10 }).then(() => (firstDone = true));
+    const second = rig.flyTo({ distance: 12, duration: 0 });
+    await first;
+    await second;
+    expect(firstDone).toBe(true);
+    expect(rig.distance).toBe(12);
+    expect(rig.isBusy()).toBe(false);
+  });
+
   it('user input is ignored while a flight is running', () => {
     const { rig } = makeRig();
     void rig.flyTo({ distance: 9, duration: 10 });

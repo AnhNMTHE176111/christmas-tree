@@ -136,6 +136,7 @@ Dung lượng (gzip/br qua mạng) — tổng **2 791 KB**:
 | iOS: sau cuộc gọi / Siri, AudioContext "interrupted" không tự chạy lại | Khi tab hiện lại mà context chưa chạy → chờ chạm kế tiếp để resume + phát lại nhạc | `audio.spec.ts` |
 | Probe WebGL nhận WebGL1 nhưng three r188 cần WebGL2 → crash thay vì fallback | `hasWebGL()` chỉ nhận `webgl2` | `fallback.spec.ts` |
 | Debug `faceObject` trả về trước khi camera thật cập nhật (test chạm lệch trên GL phần mềm) | Chờ 2 frame sau khi bay xong | spam test ổn định 8/8 dưới tải |
+| Camera: một chuyến bay bị chuyến bay mới thay thế thì promise cũ không bao giờ resolve → `close()` của thiệp treo, cử chỉ khoá luôn (CI bắt được: chạm lại thiệp ngay sau khi đóng) | `rig.flyTo` settle promise của chuyến bay bị thay | `camera-rig.spec.ts`, `card-focus.spec.ts` |
 | Test drag hint flaky dưới tải (GSAP lag smoothing kéo dài 1.5 s delay khi frame > 0.5 s) | Timeout thực 5 s → 20 s | `hint.spec.ts` |
 
 ## 7. iOS Safari — rà soát code
@@ -173,6 +174,3 @@ Dung lượng (gzip/br qua mạng) — tổng **2 791 KB**:
   thời gian bấm được trên 4G thêm ~0.5 s; tuỳ chủ dự án về chất lượng nghe.
 - **PMREM 637 ms lúc boot**: có thể nướng env map `RoomEnvironment` thành ảnh nhỏ (~30 KB) và nạp
   như texture.
-- **Bay camera bị thay thế**: `rig.flyTo` gọi khi chuyến bay khác đang chạy sẽ huỷ tween cũ và
-  promise cũ không bao giờ resolve. Hiện mọi luồng đều chặn input khi `rig.isBusy()` nên chưa gây
-  lỗi, nhưng nếu sau này thêm luồng gọi bay song song thì nên resolve promise cũ khi bị thay thế.
