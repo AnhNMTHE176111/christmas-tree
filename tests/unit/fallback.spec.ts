@@ -15,10 +15,10 @@ describe('hasWebGL', () => {
     expect(loseContext).toHaveBeenCalled();
   });
 
-  it('falls back to webgl1', () => {
+  it('is false with WebGL1 only (three.js r163+ needs WebGL2)', () => {
     const getContext = vi.fn((id: string) => (id === 'webgl' ? {} : null));
-    expect(hasWebGL(() => ({ getContext }))).toBe(true);
-    expect(getContext.mock.calls.map((c) => c[0])).toEqual(['webgl2', 'webgl']);
+    expect(hasWebGL(() => ({ getContext }))).toBe(false);
+    expect(getContext.mock.calls.map((c) => c[0])).toEqual(['webgl2']);
   });
 
   it('is false when no context can be created', () => {

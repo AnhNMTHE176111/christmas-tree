@@ -302,6 +302,45 @@ describe('audio: unlock + playback', () => {
   });
 });
 
+describe('audio: iOS interruption', () => {
+  it('retries resume() on the next touch when the context stays interrupted after returning', async () => {
+    let state: DocumentVisibilityState = 'visible';
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+    const a = make();
+    await a.unlock();
+    state = 'hidden';
+    document.dispatchEvent(new Event('visibilitychange'));
+    // iOS: the context is interrupted and refuses to resume without a gesture.
+    const resume = fx.ctx.resume;
+    fx.ctx.state = 'interrupted' as AudioContextState;
+    let calls = 0;
+    fx.ctx.resume = () => {
+      calls++;
+      return Promise.resolve();
+    };
+    state = 'visible';
+    document.dispatchEvent(new Event('visibilitychange'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(calls).toBe(1);
+    fx.ctx.resume = resume; // a touch is a gesture: now it works
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(fx.ctx.state).toBe('running');
+    // one-shot
+    fx.ctx.state = 'interrupted' as AudioContextState;
+    let later = 0;
+    fx.ctx.resume = () => {
+      later++;
+      return Promise.resolve();
+    };
+    document.dispatchEvent(new Event('pointerdown'));
+    expect(later).toBe(0);
+    fx.ctx.resume = resume;
+    fx.ctx.state = 'running';
+    a.dispose();
+  });
+});
+
 describe('audio: mute semantics', () => {
   it('starts muted from options: Howler muted, unlock does not start the BGM', async () => {
     const a = make(music, { muted: true });

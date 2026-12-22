@@ -91,11 +91,18 @@ export interface XmasTestApi {
   closeOverlay(): Promise<void>;
   overlayOpen(): boolean;
   starUnlocked(): boolean;
+  /** 1 = hanging card shown, 0 = faded out while its overlay is open. */
+  cardVisibility(id: number): number;
+  gpuMemory(): { geometries: number; textures: number; programs: number };
+  perf(): { fps: number; drawCalls: number; triangles: number; tier: string };
+  three: { renderer: { forceContextLoss(): void; forceContextRestore(): void } };
   // ---- Gifts (M4)
   setGiftMap(map: Record<string, string>): void;
   beginTear(boxId: string): Promise<void>;
   showGift(boxId: string): Promise<void>;
   swipe(dir: SwipeDir): void;
+  /** Feed a swipe straight into the tear flow (no gesture classification). */
+  tearSwipe(dir: SwipeDir): Promise<void>;
   giftState(): { phase: string; boxId: string | null; step: number };
   revealOpen(): boolean;
   giftsIdle(): Promise<void>;

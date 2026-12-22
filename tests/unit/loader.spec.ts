@@ -5,6 +5,7 @@ import {
   LOAD_WEIGHTS,
   preloadAssets,
   settleWithTimeout,
+  webFontCssReady,
   weightedProgress,
 } from '@/loader';
 import { content } from '@/content';
@@ -187,12 +188,54 @@ describe('preloadAssets', () => {
     await expect(res).resolves.toEqual({ timedOut: ['scene task #1'], failed: [] });
   });
 
+  it('gives the audio item its own (shorter) timeout', async () => {
+    let done = false;
+    const res = preloadAssets({
+      images: [],
+      audio: () => new Promise(() => {}),
+      tasks: [() => new Promise<void>((r) => setTimeout(r, 4000))],
+      audioTimeoutMs: 1000,
+    }).then((r) => {
+      done = true;
+      return r;
+    });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(done).toBe(false); // the scene task is still running
+    await vi.advanceTimersByTimeAsync(3000);
+    await expect(res).resolves.toEqual({ timedOut: ['audio'], failed: [] });
+  });
+
   it('reports 1 even when there is nothing to load', async () => {
     const seen: number[] = [];
     const res = preloadAssets({ images: [], onProgress: (p) => seen.push(p) });
     await vi.runAllTimersAsync();
     await res;
     expect(seen).toEqual([1]);
+  });
+});
+
+describe('webFontCssReady', () => {
+  it('waits for non-blocking font stylesheets that have not loaded yet', async () => {
+    const listeners: Record<string, () => void> = {};
+    const pending = {
+      sheet: null,
+      addEventListener: (type: string, cb: () => void) => (listeners[type] = cb),
+    };
+    const loaded = { sheet: {}, addEventListener: () => undefined };
+    const doc = { querySelectorAll: () => [loaded, pending] } as unknown as Document;
+    let done = false;
+    const p = webFontCssReady(doc).then(() => (done = true));
+    await Promise.resolve();
+    expect(done).toBe(false);
+    listeners.error!(); // a failed stylesheet must not block either
+    await p;
+    expect(done).toBe(true);
+  });
+
+  it('resolves at once without a document or stylesheets', async () => {
+    await expect(webFontCssReady(undefined)).resolves.toBeUndefined();
+    const doc = { querySelectorAll: () => [] } as unknown as Document;
+    await expect(webFontCssReady(doc)).resolves.toBeUndefined();
   });
 });
 
