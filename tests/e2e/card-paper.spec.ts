@@ -145,6 +145,29 @@ for (const viewport of [
       expectPaper(await paperReport(page), TOP_CARD_ID, true);
     });
 
+    test('on the target phone every shipped wish shows in full without scrolling', async ({
+      page,
+    }) => {
+      test.skip(viewport.width !== 430, 'target device only (iPhone 14 Pro Max)');
+      const fitsInFull = () =>
+        page.evaluate(() => {
+          const scroller = document.querySelector<HTMLElement>('.card-panel__text')!;
+          const msg = document.querySelector<HTMLElement>('.card-panel__message')!;
+          const blank = parseFloat(getComputedStyle(msg).paddingBottom) || 0;
+          return scroller.scrollHeight - blank <= scroller.clientHeight + 1;
+        });
+      for (const card of hanging) {
+        await xmas(page, (d, i) => d.openCard(i as number), card.id);
+        await expect(page.locator('.card-panel')).toHaveAttribute('data-card-id', String(card.id));
+        await expect.poll(fitsInFull, `card ${card.id} wish fits`).toBe(true);
+      }
+      await xmas(page, (d) => d.closeOverlay());
+      await expect.poll(() => xmas(page, (d) => d.state().topUnlocked)).toBe(true);
+      await xmas(page, (d, i) => d.openCard(i as number), TOP_CARD_ID);
+      await expect(page.locator('.card-panel')).toHaveClass(/is-top/);
+      await expect.poll(fitsInFull, 'top card wish fits').toBe(true);
+    });
+
     test('a long wish with a title scrolls inside the card in both layouts', async ({ page }) => {
       const long = Array.from({ length: 5 }, () => card0Message).join(' ');
       for (const layout of ['side', 'stack'] as const) {

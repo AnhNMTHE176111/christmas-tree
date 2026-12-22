@@ -196,6 +196,20 @@
   -webkit-user-select: text;
   user-select: text;
 }
+/* Fit levels for long wishes (card-overlay.ts fitText). */
+.card-panel[data-fit='1'] .card-panel__message,
+.card-panel[data-fit='2'] .card-panel__message,
+.card-panel[data-fit='3'] .card-panel__message {
+  padding-bottom: calc(var(--rule) * 0.4);
+}
+.card-panel[data-fit='2'],
+.card-panel[data-fit='3'] {
+  --hand-size: 21px;
+  --rule: 30px;
+}
+.card-panel.layout-stack[data-fit='3'] .card-panel__photo {
+  aspect-ratio: 16 / 10;
+}
 /* layout 'side': photo left (42%), text right */
 .card-panel.layout-side {
   --hand-size: 21px;

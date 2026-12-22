@@ -99,6 +99,7 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
   const photoCharms = q<HTMLElement>('.card-charms--photo');
 
   let open = false;
+  const FIT_LEVELS = 3;
   let current: number | null = null;
   let transitioning = false;
   let charmUid = 0;
@@ -136,6 +137,30 @@ export function createCardOverlay(parent: HTMLElement, events: CardOverlayEvents
     loveBtn.hidden = !isTop;
     q<HTMLElement>('.card-panel__text').scrollTop = 0;
     renderCharms(charmsFor(card.id, isTop));
+    fitText();
+    requestAnimationFrame(fitText);
+    // The handwriting face may still be swapping in on the very first open.
+    void document.fonts?.ready.then(() => {
+      if (current === card.id) fitText();
+    });
+  }
+
+  /**
+   * Long wishes on short screens: tighten step by step (drop the blank ruled lines, then a smaller
+   * hand, then a wider crop of a 'stack' photo) until the whole wish shows without scrolling.
+   * The text box still scrolls if even the tightest level overflows.
+   */
+  function fitText() {
+    const text = q<HTMLElement>('.card-panel__text');
+    let level = 0;
+    for (; level <= FIT_LEVELS; level++) {
+      panel.dataset.fit = String(level);
+      if (text.clientHeight === 0) break;
+      // The blank ruled lines under the wish may be cut off; the words themselves may not.
+      const blank = parseFloat(getComputedStyle(message).paddingBottom) || 0;
+      if (text.scrollHeight - blank <= text.clientHeight + 1) break;
+    }
+    if (level > FIT_LEVELS) panel.dataset.fit = String(FIT_LEVELS);
   }
 
   function renderCharms(charms: ResolvedCharm[]) {
