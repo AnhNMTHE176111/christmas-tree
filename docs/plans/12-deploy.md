@@ -63,3 +63,5 @@ Push lên `main` → CI test → build với base đúng → deploy GitHub Pages
 - Không thêm `public/404.html` (SPA 1 trang, không có route con); có `public/.nojekyll`.
 - Kiểm local: `MSYS_NO_PATHCONV=1 GH_PAGES_BASE=/christmas-tree/ npm run build` (Git Bash trên Windows tự đổi `/christmas-tree/` thành `C:/Program Files/Git/christmas-tree/` nếu thiếu `MSYS_NO_PATHCONV`), `npx vite preview --base /christmas-tree/` → mọi ảnh/audio 200, không 404 (font từ Google Fonts).
 - Lưu ý Windows: Playwright đôi khi không tắt được `vite preview` ở :4173 sau khi chạy xong; lần sau `reuseExistingServer` sẽ dùng lại server cũ (dist cũ). Kill tiến trình preview trước khi chạy lại `npm run e2e` nếu thấy kết quả lạ.
+
+- 2026-12-22 (Opus): suite e2e vượt 45 phút sau plan 16 (job bị huỷ do timeout). Tách CI thành job `check` + job `e2e` dạng matrix 2 trình duyệt × 2 shard chạy song song; `build-deploy` cần cả hai. Trên CI mỗi test được 120 s (máy CI render WebGL bằng phần mềm, chậm hơn máy dev).

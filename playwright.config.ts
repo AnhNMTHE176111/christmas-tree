@@ -5,7 +5,8 @@ const iPhone = devices['iPhone 14 Pro Max'];
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 60_000,
+  // CI runners render WebGL in software and are much slower than a dev machine.
+  timeout: process.env.CI ? 120_000 : 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
