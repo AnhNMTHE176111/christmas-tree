@@ -224,6 +224,111 @@ test.describe('gifts', () => {
     });
   }
 
+  // Owner feedback 2026-12-22: the toy must sit in the middle of the phone screen (or of the free
+  // area above the panel when the panel is tall) and never leave the screen while it spins.
+  for (const vp of [
+    { width: 430, height: 932 },
+    { width: 375, height: 667 },
+  ]) {
+    test(`toy floats centred on ${vp.width}×${vp.height} and stays on screen`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await xmas(page, (d) => d.beginTear('box3'));
+      await tearOpen(page, 'box3');
+      const sample = () =>
+        page.evaluate(() => {
+          type V3 = {
+            x: number;
+            y: number;
+            clone(): V3;
+            set(x: number, y: number, z: number): V3;
+            applyMatrix4(m: unknown): V3;
+            project(c: unknown): V3;
+          };
+          type MeshLike = {
+            matrixWorld: unknown;
+            updateWorldMatrix(p: boolean, c: boolean): void;
+            geometry: {
+              boundingBox: { min: V3; max: V3; getCenter(v: V3): V3 };
+              computeBoundingBox(): void;
+              attributes: {
+                position: {
+                  count: number;
+                  getX(i: number): number;
+                  getY(i: number): number;
+                  getZ(i: number): number;
+                };
+              };
+            };
+          };
+          const d = (
+            window as unknown as {
+              __xmas: {
+                three: {
+                  scene: { getObjectByName(n: string): MeshLike | undefined };
+                  camera: unknown;
+                };
+              };
+            }
+          ).__xmas;
+          const mesh = d.three.scene.getObjectByName('gift-toy')!;
+          const cam = d.three.camera;
+          mesh.updateWorldMatrix(true, false);
+          const g = mesh.geometry;
+          g.computeBoundingBox();
+          const W = innerWidth;
+          const H = innerHeight;
+          const c = g.boundingBox
+            .getCenter(g.boundingBox.min.clone())
+            .applyMatrix4(mesh.matrixWorld)
+            .project(cam);
+          const p = g.attributes.position;
+          const v = g.boundingBox.min.clone();
+          let minX = Infinity,
+            maxX = -Infinity,
+            minY = Infinity,
+            maxY = -Infinity;
+          for (let i = 0; i < p.count; i++) {
+            v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(mesh.matrixWorld).project(cam);
+            const sx = ((v.x + 1) / 2) * W;
+            const sy = ((1 - v.y) / 2) * H;
+            minX = Math.min(minX, sx);
+            maxX = Math.max(maxX, sx);
+            minY = Math.min(minY, sy);
+            maxY = Math.max(maxY, sy);
+          }
+          const panel = document.querySelector('[data-testid="reveal-panel"]')!;
+          const layer = document.querySelector('[data-testid="reveal-layer"]')!;
+          const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
+          const panelTop = panel.getBoundingClientRect().top;
+          // Screen centre while the panel leaves ≥ 25 % of the height below it; for taller panels
+          // slide up (keeping that 25 %) until the middle of the free area above the panel.
+          const targetY = Math.min(H / 2, Math.max((pad + panelTop) / 2, panelTop - 0.25 * H));
+          return { cy: ((1 - c.y) / 2) * H, targetY, H, W, minX, maxX, minY, maxY, panelTop };
+        });
+      // Let the camera fly-in and the easing settle.
+      await expect
+        .poll(
+          async () => {
+            const s = await sample();
+            return Math.abs(s.cy - s.targetY) / s.H;
+          },
+          { timeout: 15_000 },
+        )
+        .toBeLessThan(0.08);
+      for (let k = 0; k < 10; k++) {
+        const s = await sample();
+        expect(Math.abs(s.cy - s.targetY) / s.H, JSON.stringify(s)).toBeLessThan(0.08);
+        expect(s.minX, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+        expect(s.maxX, JSON.stringify(s)).toBeLessThanOrEqual(s.W);
+        expect(s.minY, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+        // Not hidden behind the panel either.
+        expect(s.maxY, JSON.stringify(s)).toBeLessThanOrEqual(s.panelTop);
+        await page.waitForTimeout(200);
+      }
+      await closeReveal(page);
+    });
+  }
+
   test('opening all 5 celebrates once', async ({ page }) => {
     // Five full tears: ~1 min locally, slower on CI's software GL.
     test.setTimeout(180_000);

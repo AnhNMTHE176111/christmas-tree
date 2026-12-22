@@ -175,6 +175,7 @@ function boot(): void {
     toast,
     uiRoot,
     shared: app.shared,
+    camera: app.camera,
     tick: (cb) => app.tick(cb),
     root: app.root,
     reducedMotion: () => debugFlags?.reducedMotion ?? reducedMotion,
