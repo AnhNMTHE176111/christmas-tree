@@ -4,7 +4,7 @@ import { boot, skipIfNoWebGL, swipe, trackErrors, xmas } from './helpers';
 
 /**
  * Whole happy path without console errors (plan 11 §console.spec): the real start screen (tap →
- * audio unlock + intro), all 10 cards and all 5 gifts through the debug helpers, with real SFX
+ * audio unlock + intro), all 7 cards and all 5 gifts through the debug helpers, with real SFX
  * playing. Any `pageerror` or `console.error` fails the test.
  */
 const MAP = {
@@ -24,7 +24,7 @@ async function tapStart(page: Page) {
   await expect.poll(() => xmas(page, (d) => d.started()), { timeout: 15_000 }).toBe(true);
 }
 
-test('happy path: start, 10 cards, 5 gifts, no console errors', async ({ page }, testInfo) => {
+test('happy path: start, 7 cards, 5 gifts, no console errors', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   const errors = trackErrors(page);
   const ready = await boot(page, { skipStart: false });
@@ -34,18 +34,18 @@ test('happy path: start, 10 cards, 5 gifts, no console errors', async ({ page },
   await xmas(page, (d) => d.setAnimationSpeed(8));
   expect((await xmas(page, (d) => d.audio())).unlocked).toBe(true);
 
-  // ---- Cards 1..9, then the star unlocks and card 10 opens.
-  for (let id = 1; id <= 9; id++) {
+  // ---- Cards 1..6, then the star unlocks and card 7 opens.
+  for (let id = 1; id <= 6; id++) {
     await xmas(page, (d, i) => d.openCard(i as number), id);
     await expect(page.getByTestId('card-title')).toHaveText(content.cards[id - 1]!.title ?? '');
   }
   await xmas(page, (d) => d.closeOverlay());
   await expect.poll(() => xmas(page, (d) => d.state().topUnlocked)).toBe(true);
-  await xmas(page, (d) => d.openCard(10));
+  await xmas(page, (d) => d.openCard(7));
   await expect(page.getByTestId('card-love')).toBeVisible();
   await xmas(page, (d) => d.closeOverlay());
   await expect(page.getByTestId('card-overlay')).toBeHidden();
-  expect((await xmas(page, (d) => d.state())).viewedCards).toHaveLength(10);
+  expect((await xmas(page, (d) => d.state())).viewedCards).toHaveLength(7);
 
   // ---- All 5 gifts.
   await xmas(page, (d, m) => d.setGiftMap(m as Record<string, string>), MAP);

@@ -47,16 +47,16 @@ describe('showFallback', () => {
       '<canvas id="scene"></canvas><div id="start">s</div><div id="fallback" hidden></div>';
   });
 
-  it('shows the polite message and all 10 wishes in order', () => {
+  it('shows the polite message and all 7 wishes in order', () => {
     const el = showFallback({ cards: content.cards, recipientName: content.recipientName });
     expect(el.id).toBe('fallback');
     expect(el.hidden).toBe(false);
     expect(el.dataset.testid).toBe('fallback');
     expect(el.textContent).toContain(STRINGS.fallbackMessage);
     const wishes = [...el.querySelectorAll<HTMLElement>('[data-testid="fallback-wish"]')];
-    expect(wishes).toHaveLength(10);
+    expect(wishes).toHaveLength(7);
     expect(wishes.map((w) => w.dataset.cardId)).toEqual(
-      Array.from({ length: 10 }, (_, i) => String(i + 1)),
+      Array.from({ length: 7 }, (_, i) => String(i + 1)),
     );
     for (const card of content.cards) {
       const w = wishes[card.id - 1]!;

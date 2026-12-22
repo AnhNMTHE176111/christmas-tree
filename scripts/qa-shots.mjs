@@ -50,8 +50,10 @@ await shot('card-open');
 await x(() => window.__xmas.setAnimationSpeed(8));
 for (let i = 2; i <= 6; i++) await x((i) => window.__xmas.openCard(i), i);
 await x(() => window.__xmas.closeOverlay());
+// Keep 8× until the celebration is done: under software GL frames can exceed GSAP's lag-smoothing
+// threshold, which would stretch a 1× timeline to minutes.
+await page.waitForFunction(() => window.__xmas.state().topUnlocked, null, { timeout: 90000 });
 await x(() => window.__xmas.setAnimationSpeed(1));
-await page.waitForFunction(() => window.__xmas.state().topUnlocked, null, { timeout: 20000 });
 await wait(2500);
 await shot('star-unlocked');
 await x(() => window.__xmas.openCard(7));

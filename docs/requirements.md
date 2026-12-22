@@ -4,7 +4,7 @@
 
 | Mục | Quyết định |
 |-----|-----------|
-| Số lượng | 10 thiệp, đánh số 1 → 10 |
+| Số lượng | 7 thiệp, đánh số 1 → 7 (đổi từ 10 ngày 2026-12-22 theo số ảnh thật; thiệp 7 ở đỉnh) |
 | Nội dung mỗi thiệp | 1 ảnh + 1 đoạn lời chúc ngắn (2–3 câu) |
 | Layout | 2 kiểu, chọn theo từng thiệp: `side` (ảnh trái, chữ phải) và `stack` (ảnh trên, chữ dưới) |
 | Vị trí trên cây | Thiệp 1–9 xếp **ngẫu nhiên** quanh thân cây (random một lần, cố định theo seed để lần sau mở vẫn ở chỗ cũ). |

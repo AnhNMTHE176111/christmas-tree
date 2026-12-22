@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_MIN_DISTANCE, CARD_Y_JITTER, CARD_Y_RANGE, TREE_HEIGHT } from '@/config';
-import { cardRadiusAt, layoutCards, minPairDistance } from '@/cards/card-layout';
+import { cardRadiusAt, layoutCards, minPairDistance, slotStep } from '@/cards/card-layout';
 import { treeRadiusAt } from '@/scene/tree-shape';
 
 describe('layoutCards', () => {
@@ -12,8 +12,17 @@ describe('layoutCards', () => {
     expect(layoutCards(1)).not.toEqual(layoutCards(2));
   });
 
-  it('places ids 1..9 exactly once', () => {
-    expect(layoutCards(777).map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  it('places ids 1..6 exactly once', () => {
+    expect(layoutCards(777).map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('slotStep visits every slot once and keeps 160° for 9 cards', () => {
+    expect(slotStep(9)).toBe(4);
+    for (const n of [3, 4, 5, 6, 7, 8, 9, 10, 12]) {
+      const s = slotStep(n);
+      const slots = new Set(Array.from({ length: n }, (_, i) => (i * s) % n));
+      expect(slots.size, `n=${n}`).toBe(n);
+    }
   });
 
   it('keeps every pair at least the minimum distance apart (many seeds)', () => {

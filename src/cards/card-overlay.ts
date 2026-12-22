@@ -14,9 +14,9 @@ import { cardNumberLabel, cardPagerLabel, STRINGS } from '@/ui/strings';
 
 export interface CardOverlayView {
   card: CardContent;
-  /** Card 10: special layout, no pager, "Yêu em ❤" closes. */
+  /** Top card (TOP_CARD_ID): special layout, no pager, "Yêu em ❤" closes. */
   isTop: boolean;
-  /** Number of cards reachable with prev/next (9, or 10 once the star is unlocked). */
+  /** Number of cards reachable with prev/next (hanging cards, plus the top card once the star is unlocked). */
   total: number;
 }
 

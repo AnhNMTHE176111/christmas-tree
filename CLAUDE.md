@@ -59,11 +59,11 @@ christmas-tree/
 ├── CLAUDE.md
 ├── docs/                 ← requirements.md, tech-stack.md, ux-flow.md
 ├── public/
-│   ├── images/cards/     ← ảnh 10 thiệp (đã tối ưu ≤1024px, WebP)
+│   ├── images/cards/     ← ảnh 7 thiệp (đã tối ưu ≤1024px, WebP)
 │   ├── images/gifts/     ← ảnh/asset cho 5 món quà
 │   └── audio/            ← bgm.mp3 + sfx
 ├── src/
-│   ├── content.ts        ← TOÀN BỘ nội dung hard-code: 10 thiệp, 5 quà, hướng xé, nhạc
+│   ├── content.ts        ← TOÀN BỘ nội dung hard-code: 7 thiệp, 5 quà, hướng xé, nhạc
 │   ├── main.ts           ← bootstrap, loading, tap-to-start
 │   ├── scene/            ← tree, lights, snow, cards3d, giftbox, camera, postfx
 │   ├── interaction/      ← gestures (drag/pinch/tap/double-tap/swipe), raycast
@@ -79,7 +79,7 @@ christmas-tree/
 |---|-----------|------|---------|
 | 1 | Không có admin/backend, nội dung hard-code | 2026-12-21 | Yêu cầu gốc |
 | 2 | Mobile-first, thiết bị đích iPhone 14 Pro Max / Safari | 2026-12-21 | |
-| 3 | 10 thiệp đánh số; 1–9 random quanh cây, 10 ở đỉnh, khóa tới khi mở đủ 9 | 2026-12-21 | Thiệp xem lại được |
+| 3 | 7 thiệp đánh số; 1–6 random quanh cây, 7 ở đỉnh, khóa tới khi mở đủ 6 | 2026-12-22 | Thiệp xem lại được. Ban đầu 10 thiệp, chủ dự án giảm còn 7 theo số ảnh thật |
 | 4 | 5 hộp quà, gán quà random lần đầu rồi cố định; mở 1 lần duy nhất | 2026-12-21 | Lưu localStorage |
 | 5 | Xé hộp = 3 lần vuốt theo hướng được chỉ dẫn | 2026-12-21 | |
 | 6 | Không intro nhập tên/mật khẩu; chỉ tap-to-start tối giản | 2026-12-21 | Bắt buộc để unlock audio |
@@ -92,7 +92,7 @@ christmas-tree/
 
 ## Việc cần chủ dự án cung cấp trước/trong khi code
 
-- [ ] 10 ảnh thiệp + 10 đoạn lời chúc + layout từng thiệp (`side`/`stack`).
+- [x] 7 ảnh thiệp thật (2026-12-22). Lời chúc do Claude viết theo ảnh, chủ dự án có thể sửa trong `src/content.ts`.
 - [ ] Chi tiết 5 món quà: ảnh/asset và cách muốn thể hiện (xem `docs/requirements.md` §2).
 - [ ] (Tuỳ chọn) File nhạc nền riêng nếu không dùng bài Claude chọn.
 - [ ] Rule bổ sung cho giai đoạn implement (chủ dự án nói sẽ gửi).

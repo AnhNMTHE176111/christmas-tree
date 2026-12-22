@@ -8,6 +8,7 @@ import {
   CARD_Y_RANGE,
   TREE_HEIGHT,
 } from '@/config';
+import { HANGING_CARD_COUNT } from '@/content';
 import { treeRadiusAt } from '@/scene/tree-shape';
 import { randRange, seededRng, shuffle } from '@/state/rng';
 
@@ -22,14 +23,25 @@ export interface CardPlacement {
   rho: number;
 }
 
-export const HANGING_CARD_COUNT = 9;
+export { HANGING_CARD_COUNT };
 const TAU = Math.PI * 2;
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 /**
- * Angular slot for band i. Plan 06 uses i·2π/9; stepping 4 slots (160°) between neighbouring height
- * bands keeps the 9 angles evenly spread but stops cards in adjacent bands sitting almost on top of
- * each other near the narrow tip (where i·40° alone breaks the 0.45 m minimum distance).
+ * Slot step between neighbouring height bands: the step coprime with n (so every slot is used
+ * exactly once) closest to 4n/9. Plan 06 used i·2π/n; with 9 cards a step of 4 (160°) keeps the
+ * angles evenly spread but stops cards in adjacent bands sitting almost on top of each other near
+ * the narrow tip. Fewer cards get the nearest equivalent (6 cards → step 1 or 5, i.e. 60°).
  */
-const SLOT_STEP = 4;
+export function slotStep(n: number): number {
+  let best = 1;
+  for (let s = 1; s < n; s++) {
+    if (gcd(s, n) !== 1) continue;
+    if (Math.abs(s - (4 * n) / 9) < Math.abs(best - (4 * n) / 9)) best = s;
+  }
+  return best;
+}
+const SLOT_STEP = slotStep(HANGING_CARD_COUNT);
 
 /**
  * Radius that clears the foliage over the card's whole height: the tiered silhouette flares out at
@@ -57,7 +69,7 @@ export function minPairDistance(cards: readonly CardPlacement[]): number {
 }
 
 /**
- * Seeded placement of cards 1..9 around the tree (plan 06). Deterministic for a seed; ids are
+ * Seeded placement of the hanging cards (1..N−1) around the tree (plan 06). Deterministic for a seed; ids are
  * shuffled over the height bands so numbers don't simply climb the tree. Returns placements sorted
  * by id.
  */

@@ -20,7 +20,7 @@ Mọi nội dung nằm trong **một file duy nhất: `src/content.ts`** (các c
    không phải WebP sẽ bị xoá sau khi chuyển).
 3. Sửa `src/content.ts`:
    - `recipientName`: tên người nhận (hiện ở màn mở đầu).
-   - `cards`: 10 thiệp, mỗi thiệp có `image` (vd `/images/cards/01.webp`), `title`, `message`
+   - `cards`: 7 thiệp (thiệp cuối cùng treo trên ngôi sao), mỗi thiệp có `image` (vd `/images/cards/01.webp`), `title`, `message`
      và `layout` (`'side'` = ảnh dọc bên trái, `'stack'` = ảnh ngang ở trên). Thiệp số 10 nằm
      trên đỉnh cây, chỉ mở được sau khi đọc đủ 9 thiệp.
    - `gifts`: tiêu đề, lời nhắn, ảnh của 5 món quà; `boxes`: màu giấy gói và 3 hướng vuốt để xé.

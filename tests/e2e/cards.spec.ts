@@ -23,19 +23,19 @@ test.describe('cards', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('real tap on card 1 opens it; prev/next wrap 1↔9 and skip 10; close', async ({ page }) => {
-    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 0/9 thiệp');
+  test('real tap on card 1 opens it; prev/next wrap 1↔6 and skip 7; close', async ({ page }) => {
+    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 0/6 thiệp');
     await tapObject(page, 'card:1');
 
     await expectCardShown(page, 1);
     const panel = page.locator('.card-panel');
-    await expect(panel).toHaveClass(/layout-side/);
+    await expect(panel).toHaveClass(/layout-stack/);
     await expect(page.locator('#card-number')).toHaveText('THIỆP SỐ 1');
     await expect(page.getByTestId('card-image')).toHaveAttribute('src', /images\/cards\/01\.webp$/);
-    await expect(page.getByTestId('card-page')).toHaveText('1 / 9');
+    await expect(page.getByTestId('card-page')).toHaveText('1 / 6');
     expect(await xmas(page, (d) => d.gestureMode())).toBe('locked');
     await expect.poll(() => xmas(page, (d) => d.state().viewedCards)).toEqual([1]);
-    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 1/9 thiệp');
+    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 1/6 thiệp');
 
     // The image actually loads from the build (no 404).
     await expect
@@ -50,16 +50,17 @@ test.describe('cards', () => {
 
     await page.getByTestId('card-prev').click();
     await expectCardShown(page, 1);
-    await page.getByTestId('card-prev').click(); // wraps 1 → 9
-    await expectCardShown(page, 9);
-    await page.getByTestId('card-next').click(); // 9 → 1, skipping locked 10
+    await page.getByTestId('card-prev').click(); // wraps 1 → 6
+    await expectCardShown(page, 6);
+    await expect(panel).toHaveClass(/layout-side/);
+    await page.getByTestId('card-next').click(); // 6 → 1, skipping locked 7
     await expectCardShown(page, 1);
 
     await page.getByTestId('card-close').click();
     await expect(page.getByTestId('card-overlay')).toBeHidden();
     await expect.poll(() => xmas(page, (d) => d.gestureMode())).toBe('orbit');
-    expect((await xmas(page, (d) => d.state().viewedCards)).sort()).toEqual([1, 2, 9]);
-    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 3/9 thiệp');
+    expect((await xmas(page, (d) => d.state().viewedCards)).sort()).toEqual([1, 2, 6]);
+    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 3/6 thiệp');
     expect(await xmas(page, (d) => d.state().topUnlocked)).toBe(false);
   });
 
@@ -76,25 +77,25 @@ test.describe('cards', () => {
 
   test('tapping the star before unlocking shakes and says how many are left', async ({ page }) => {
     await tapObject(page, 'star');
-    await expect(page.getByTestId('toast')).toContainText('Còn 9 thiệp');
+    await expect(page.getByTestId('toast')).toContainText('Còn 6 thiệp');
     await expect(page.getByTestId('card-overlay')).toBeHidden();
     expect(await xmas(page, (d) => d.starUnlocked())).toBe(false);
 
     await xmas(page, (d) => d.openCard(3));
     await xmas(page, (d) => d.closeOverlay());
     await tapObject(page, 'star');
-    await expect(page.getByTestId('toast')).toContainText('Còn 8 thiệp');
+    await expect(page.getByTestId('toast')).toContainText('Còn 5 thiệp');
   });
 
-  test('opening all 9 unlocks the star; card 10 opens with the special layout; reload keeps it', async ({
+  test('opening all 6 unlocks the star; card 7 opens with the special layout; reload keeps it', async ({
     page,
   }) => {
-    for (let id = 1; id <= 9; id++) {
+    for (let id = 1; id <= 6; id++) {
       await xmas(page, (d, i) => d.openCard(i as number), id);
       await expectCardShown(page, id);
     }
-    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 9/9 thiệp');
-    // The celebration waits until the 9th card is closed.
+    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 6/6 thiệp');
+    // The celebration waits until the 6th card is closed.
     expect(await xmas(page, (d) => d.state().topUnlocked)).toBe(false);
     await xmas(page, (d) => d.closeOverlay());
 
@@ -103,15 +104,15 @@ test.describe('cards', () => {
     expect(await xmas(page, (d) => d.starUnlocked())).toBe(true);
     await expect(page.getByTestId('progress-chip')).toHaveText(/Chạm vào ngôi sao/);
 
-    // Now the pager includes card 10: 9 → next → 10.
-    await xmas(page, (d) => d.openCard(9));
-    await expect(page.getByTestId('card-page')).toHaveText('9 / 10');
+    // Now the pager includes card 7: 6 → next → 7.
+    await xmas(page, (d) => d.openCard(6));
+    await expect(page.getByTestId('card-page')).toHaveText('6 / 7');
     await xmas(page, (d) => d.closeOverlay());
 
-    // Real tap on the unlocked star → card 10.
+    // Real tap on the unlocked star → card 7.
     await tapObject(page, 'star');
     const panel = page.locator('.card-panel');
-    await expectCardShown(page, 10);
+    await expectCardShown(page, 7);
     await expect(panel).toHaveClass(/is-top/);
     await expect(page.getByTestId('card-love')).toBeVisible();
     await expect(page.getByTestId('card-love')).toContainText('Yêu em');
@@ -122,7 +123,7 @@ test.describe('cards', () => {
     await expect(page.getByTestId('progress-chip')).toContainText('Đã đọc hết');
 
     const before = await xmas(page, (d) => d.state());
-    expect(before.viewedCards).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(before.viewedCards).toEqual([1, 2, 3, 4, 5, 6, 7]);
 
     await page.reload();
     expect(await waitReady(page)).toBe(true);
@@ -139,7 +140,7 @@ test.describe('cards', () => {
     const pos = () =>
       xmas(page, (d) => {
         d.rotateTo(0);
-        return [1, 5, 9].map((i) => d.screenPositionOf(`card:${i}`));
+        return [1, 3, 6].map((i) => d.screenPositionOf(`card:${i}`));
       });
     const a = await pos();
     await page.reload();
@@ -156,6 +157,6 @@ test.describe('cards', () => {
     await xmas(page, (d) => d.closeOverlay());
     await xmas(page, (d) => d.reset());
     expect((await xmas(page, (d) => d.state())).viewedCards).toEqual([]);
-    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 0/9 thiệp');
+    await expect(page.getByTestId('progress-chip')).toHaveText('Đã mở 0/6 thiệp');
   });
 });

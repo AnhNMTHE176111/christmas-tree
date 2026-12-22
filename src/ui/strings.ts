@@ -1,3 +1,5 @@
+import { CARD_COUNT, HANGING_CARD_COUNT } from '@/content';
+
 /** Every user-visible string (Vietnamese) lives here (plan 00). */
 export const STRINGS = {
   appTitle: 'Giáng sinh của Nguyệt',
@@ -16,7 +18,7 @@ export const STRINGS = {
   topCardClose: 'Yêu em ❤',
   starUnlockedToast: 'Ngôi sao đã sáng. Chạm vào ngôi sao ✨',
   progressDone: 'Chạm vào ngôi sao ✨',
-  progressAllRead: 'Đã đọc hết 10 thiệp ❤',
+  progressAllRead: `Đã đọc hết ${CARD_COUNT} thiệp ❤`,
 
   // ---- Gift boxes (plan 07) ----
   tearUp: 'Vuốt lên',
@@ -58,12 +60,13 @@ export const STRINGS = {
 
   // ---- Start screen & fallback (plan 10) ----
   startTitlePrefix: 'Giáng sinh của',
-  startSubtitle: 'Một cây thông, mười tấm thiệp, năm hộp quà.',
+  // Number words must match CARD_COUNT (also hard-coded in index.html's static start screen).
+  startSubtitle: 'Một cây thông, bảy tấm thiệp, năm hộp quà.',
   startButton: 'Chạm để mở 🎄',
   startLoadingAria: 'Đang tải',
   fallbackMessage:
     'Điện thoại này không mở được cây thông 3D. Em thử mở bằng Safari hoặc Chrome mới nhất nhé 🎄',
-  fallbackListIntro: 'Mười lời chúc trên cây thông, dành cho em:',
+  fallbackListIntro: 'Bảy lời chúc trên cây thông, dành cho em:',
 } as const;
 
 /** Toast after closing a gift: "Còn 3 hộp quà nữa 🎁". */
@@ -88,13 +91,13 @@ export function cardNumberLabel(id: number): string {
   return `THIỆP SỐ ${id}`;
 }
 
-/** "3 / 9" pager label under the card. */
+/** "3 / 6" pager label under the card. */
 export function cardPagerLabel(id: number, total: number): string {
   return `${id} / ${total}`;
 }
 
-/** Progress chip: "Đã mở 3/9 thiệp". */
-export function progressLabel(viewed: number, total = 9): string {
+/** Progress chip: "Đã mở 3/6 thiệp". */
+export function progressLabel(viewed: number, total = HANGING_CARD_COUNT): string {
   return `Đã mở ${viewed}/${total} thiệp`;
 }
 

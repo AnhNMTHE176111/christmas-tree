@@ -17,7 +17,7 @@ export type PerfTier = 'high' | 'mid' | 'low';
 export type CardLayout = 'side' | 'stack';
 
 export interface CardContent {
-  /** 1..10, unique. 10 is the card on top of the tree (the star). */
+  /** 1..CARD_COUNT, unique. The last id (TOP_CARD_ID) is the card on top of the tree (the star). */
   id: number;
   /** Path inside public/, WITHOUT the base (e.g. 'images/cards/01.webp'); resolve with assetUrl(). */
   image: string;

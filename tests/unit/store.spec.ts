@@ -61,7 +61,7 @@ describe('store: load & persist', () => {
   it('reload keeps viewed cards, unlocked star, opened boxes, giftMap, muted, seed', () => {
     const storage = new FakeStorage();
     const a = createStore(content, { storage, debounceMs: 0 });
-    for (let id = 1; id <= 9; id++) a.markCardViewed(id);
+    for (let id = 1; id <= 6; id++) a.markCardViewed(id);
     expect(a.unlockTop()).toBe(true);
     a.markBoxOpened('box2');
     a.setMuted(true);
@@ -98,26 +98,26 @@ describe('store: actions & derived', () => {
     store.markCardViewed(2);
     store.markCardViewed(2);
     store.markCardViewed(0);
-    store.markCardViewed(11);
+    store.markCardViewed(8);
     store.markCardViewed(1.5);
     expect(store.get().viewedCards).toEqual([2]);
     expect(fn).toHaveBeenCalledTimes(1);
     expect(store.isCardViewed(2)).toBe(true);
   });
 
-  it('viewedCount19 ignores card 10', () => {
+  it('viewedCount19 ignores the top card (7)', () => {
     const store = createStore(content, { storage: new FakeStorage(), debounceMs: 0 });
-    store.markCardViewed(10);
+    store.markCardViewed(7);
     store.markCardViewed(5);
     expect(store.viewedCount19()).toBe(1);
   });
 
-  it('unlockTop only succeeds once all of 1..9 are viewed', () => {
+  it('unlockTop only succeeds once all of 1..6 are viewed', () => {
     const store = createStore(content, { storage: new FakeStorage(), debounceMs: 0 });
-    for (let id = 1; id <= 8; id++) store.markCardViewed(id);
+    for (let id = 1; id <= 5; id++) store.markCardViewed(id);
     expect(store.unlockTop()).toBe(false);
     expect(store.isTopUnlocked()).toBe(false);
-    store.markCardViewed(9);
+    store.markCardViewed(6);
     expect(store.unlockTop()).toBe(true);
     expect(store.isTopUnlocked()).toBe(true);
   });

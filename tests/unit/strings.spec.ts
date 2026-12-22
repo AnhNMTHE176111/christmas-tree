@@ -24,8 +24,8 @@ describe('strings', () => {
   });
 
   it('formats progress, pager and number labels', () => {
-    expect(progressLabel(3)).toBe('Đã mở 3/9 thiệp');
-    expect(progressLabel(9)).toBe('Đã mở 9/9 thiệp');
+    expect(progressLabel(3)).toBe('Đã mở 3/6 thiệp');
+    expect(progressLabel(6)).toBe('Đã mở 6/6 thiệp');
     expect(cardPagerLabel(4, 9)).toBe('4 / 9');
     expect(cardNumberLabel(3)).toBe('THIỆP SỐ 3');
   });

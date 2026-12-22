@@ -200,10 +200,10 @@ describe('collectImageUrls', () => {
   it('collects card and gift images (incl. extra images), de-duplicated', () => {
     const urls = collectImageUrls(content);
     expect(urls).toContain('/images/cards/01.webp');
-    expect(urls).toContain('/images/cards/10.webp');
+    expect(urls).toContain('/images/cards/07.webp');
     expect(urls).toContain('/images/gifts/jumpscare.webp');
     expect(urls).toContain('/images/gifts/jumpscare-after.webp');
-    expect(urls.filter((u) => u.includes('/cards/'))).toHaveLength(10);
+    expect(urls.filter((u) => u.includes('/cards/'))).toHaveLength(7);
     expect(new Set(urls).size).toBe(urls.length);
     // Non-image extras ("2 ghế cạnh nhau") are not URLs.
     expect(urls.every((u) => u.startsWith('/images/'))).toBe(true);

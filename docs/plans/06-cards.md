@@ -102,3 +102,9 @@ File: `src/cards/{card-layout,card-texture,cards-3d,card-overlay,card-progress,c
 - Overlay: `data-testid` theo plan 11 + `card-page`, `card-love` (nút "Yêu em ❤"). Vuốt trái/phải/xuống trên panel dùng `classifySwipe`; phím ←/→/Esc. Nền mờ chỉ là gradient nhẹ ở đáy để thấy thiệp 3D phía sau.
 - SFX: `createCardsFlow({ sfx })` có hook `'tap-bell' | 'card-open' | 'star-shine' | 'wrong-swipe'`, M5 chỉ cần truyền hàm phát âm. Ảnh thiệp được "làm nóng" cache ở `cards.start()` (TODO(M5) chuyển sang preload của plan 10).
 - Polish để M7: khi nở ở khoảng cách 3.2 m ngôi sao ×1.6 + halo + spot hơi cháy sáng; có thể giảm `STAR_BLOOM_SCALE` hoặc halo lúc mở thiệp 10.
+
+## Ghi chú implement (Opus, 2026-12-22, 10 → 7 thiệp)
+
+- Chủ dự án gửi 7 ảnh thật nên giảm còn **7 thiệp**: 1–6 treo quanh cây, 7 ở ngôi sao. Mọi số "9/10" trong plan này đọc là "6/7". Code lấy từ `CARD_COUNT` / `TOP_CARD_ID` / `HANGING_CARD_COUNT` trong `src/content.ts`; đổi số thiệp lần sau chỉ cần sửa mảng `cards`, `CARD_COUNT` và chữ số trong `startSubtitle`, `fallbackListIntro` (+ `index.html`).
+- Góc thiệp: bước slot giữa hai tầng liền kề = số nguyên tố cùng nhau với n gần 4n/9 nhất (`slotStep`): 9 thiệp → 4 (160°) như cũ, 6 thiệp → 1 (60°).
+- Ảnh thiệp 7 (đỉnh) được crop sẵn về 4:3 vì thiệp đỉnh luôn dùng layout `stack`.

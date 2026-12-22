@@ -34,7 +34,7 @@ describe('start screen', () => {
     expect(q('.start-title').textContent).toBe('Giáng sinh của Linh');
     expect(q('[data-start-name]').textContent).toBe('Linh');
     expect(q('[data-start-subtitle]').textContent).toBe(
-      'Một cây thông, mười tấm thiệp, năm hộp quà.',
+      'Một cây thông, bảy tấm thiệp, năm hộp quà.',
     );
     expect(q('[data-testid="music-credit"]').textContent).toBe('Nhạc: ai đó');
     expect(button().getAttribute('aria-disabled')).toBe('true');

@@ -12,9 +12,9 @@ export interface PersistedState {
   version: 1;
   /** Random on first visit; drives card placement and the gift map. */
   seed: number;
-  /** Card ids (1..10) that have been opened at least once. */
+  /** Card ids (1..CARD_COUNT) that have been opened at least once. */
   viewedCards: number[];
-  /** Star / card 10 unlocked (all of 1..9 viewed). */
+  /** Star / top card unlocked (every hanging card viewed). */
   topUnlocked: boolean;
   /** boxId → gift kind, assigned randomly once. */
   giftMap: Record<string, GiftKind>;
@@ -37,7 +37,7 @@ export interface Store {
   subscribe(fn: Listener): () => void;
   // Named actions
   markCardViewed(id: number): void;
-  /** Sets topUnlocked if all of cards 1..9 were viewed. Returns whether the top is unlocked now. */
+  /** Sets topUnlocked if every hanging card was viewed. Returns whether the top is unlocked now. */
   unlockTop(): boolean;
   markBoxOpened(id: string): void;
   /** Force the box → gift assignment (debug / e2e). Rejected (returns false) unless it maps every box

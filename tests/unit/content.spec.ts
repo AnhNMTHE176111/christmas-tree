@@ -9,11 +9,11 @@ describe('validateContent', () => {
     expect(validateContent(content)).toEqual([]);
   });
 
-  it('ships 10 cards with ids 1..10, both layouts, and images under images/cards', () => {
-    expect(content.cards.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  it('ships 7 cards with ids 1..7, both layouts, and images under images/cards', () => {
+    expect(content.cards.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(new Set(content.cards.map((c) => c.layout))).toEqual(new Set(['side', 'stack']));
     for (const c of content.cards) expect(c.image).toMatch(/images\/cards\/\d\d\.webp$/);
-    expect(content.cards[9]!.title).toBe('Thiệp cuối cùng');
+    expect(content.cards[6]!.title).toBe('Thiệp cuối cùng');
   });
 
   it('ships every gift kind exactly once and 5 boxes', () => {
@@ -35,10 +35,10 @@ describe('validateContent', () => {
     expect(validateContent(c).some((e) => e.includes('duplicate card id 1'))).toBe(true);
   });
 
-  it('reports 9 cards', () => {
+  it('reports 6 cards', () => {
     const c = clone();
     c.cards.pop();
-    expect(validateContent(c).some((e) => e.includes('expected 10 cards'))).toBe(true);
+    expect(validateContent(c).some((e) => e.includes('expected 7 cards'))).toBe(true);
   });
 
   it('reports 4 gifts', () => {

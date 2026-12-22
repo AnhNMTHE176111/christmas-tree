@@ -29,6 +29,7 @@ import {
   STAR_TRANSITION_S,
   STAR_Y_OFFSET,
 } from '@/config';
+import { TOP_CARD_ID } from '@/content';
 import { seededRng } from '@/state/rng';
 import type { PickInfo } from '@/types';
 import type { SharedUniforms } from './app-scene';
@@ -101,7 +102,7 @@ void main() {
 `;
 
 export interface StarHandle {
-  /** Group named "star", pickable (userData.pick = { type: 'star', id: 10 }). */
+  /** Group named "star", pickable (userData.pick = { type: 'star', id: TOP_CARD_ID }). */
   object: Group;
   update(dt: number, time: number): void;
   setUnlocked(unlocked: boolean, animate?: boolean): Promise<void>;
@@ -235,7 +236,7 @@ export function createStar(shared: SharedUniforms): StarHandle {
 
   const object = new Group();
   object.name = 'star';
-  object.userData.pick = { type: 'star', id: 10 } satisfies PickInfo;
+  object.userData.pick = { type: 'star', id: TOP_CARD_ID } satisfies PickInfo;
   object.position.set(0, TREE_TIP_Y + STAR_Y_OFFSET, 0);
   object.add(halo, spinner, sparkles, spot, spotTarget, proxy);
 
@@ -244,7 +245,7 @@ export function createStar(shared: SharedUniforms): StarHandle {
   let wiggle = 0;
 
   // Camera distance (measured while rendering; used next frame) dims the unlocked glow up close so
-  // the star doesn't wash out the frame when the camera flies to card 10.
+  // the star doesn't wash out the frame when the camera flies to the top card.
   let camDist: number = STAR_POLISH.farDist;
   const camPos = new Vector3();
   const starPos = new Vector3();

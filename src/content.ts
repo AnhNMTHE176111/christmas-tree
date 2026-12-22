@@ -1,5 +1,5 @@
 /**
- * ALL hard-coded content lives here (plan 02): 10 cards, 5 gift boxes, 5 gifts, music.
+ * ALL hard-coded content lives here (plan 02): 7 cards, 5 gift boxes, 5 gifts, music.
  * To personalise the site, edit only this file (and drop files into public/images, public/audio).
  *
  * Image paths are relative to public/ and resolved with assetUrl() at runtime.
@@ -7,87 +7,66 @@
 import { BGM_CREDIT, BGM_LOOP_END, BGM_LOOP_START } from './audio/bgm-credit';
 import type { CardContent, Content, GiftKind } from './types';
 
-// TODO(owner): replace placeholder photos (Lorem Picsum) and AI-written wishes with real ones.
+// Photos: the owner's own (Google Drive, 2026-12-22), resized to WebP by `npm run assets:optimize`.
+// Card 7 (top) is pre-cropped to 4:3 because the top card always uses the 'stack' layout.
+// TODO(owner): the wishes were written by Claude from what each photo shows; edit freely.
 // Layout 'side' = portrait 3:4 photo on the left; 'stack' = landscape 4:3 photo on top.
 const cards: CardContent[] = [
   {
     id: 1,
-    layout: 'side',
-    image: '/images/cards/01.webp', // TODO(owner)
-    title: 'Thiệp số 1', // TODO(owner)
+    layout: 'stack',
+    image: '/images/cards/01.webp',
+    title: 'Chú gà bông của anh', // TODO(owner)
     message:
-      'Giáng sinh năm nay anh không mua được tuyết, nên anh làm cho em cả một cây thông. Mỗi tấm thiệp trên cây là một điều anh muốn nói với em.', // TODO(owner)
+      'Anh đeo kính râm cho ra dáng ngầu, nhưng em nhìn kỹ mà xem: mắt anh đâu có nhìn ống kính, toàn nhìn em thôi. Chiếc mũ gà bông ấy là món phụ kiện đáng yêu nhất thế giới, vì người đội nó là em.', // TODO(owner)
   },
   {
     id: 2,
     layout: 'stack',
-    image: '/images/cards/02.webp', // TODO(owner)
-    title: 'Thiệp số 2', // TODO(owner)
+    image: '/images/cards/02.webp',
+    title: 'Hai đội, một hàng ghế', // TODO(owner)
     message:
-      'Em biết không, điều anh thích nhất ở mùa đông là có lý do để nắm tay em lâu hơn. Mùa này lạnh thật đấy, nhưng ở cạnh em thì không.', // TODO(owner)
+      'Anh mặc áo Tây Ban Nha, em mặc áo Argentina, vậy mà vẫn ngồi chung một hàng ghế. Đội nào thắng cũng được, vì người thắng lớn nhất hôm đó là anh: được ngồi cạnh em suốt cả buổi.', // TODO(owner)
   },
   {
     id: 3,
     layout: 'side',
-    image: '/images/cards/03.webp', // TODO(owner)
-    title: 'Thiệp số 3', // TODO(owner)
+    image: '/images/cards/03.webp',
+    title: 'Cõng em đi khắp nơi', // TODO(owner)
     message:
-      'Cảm ơn em vì những ngày bình thường nhất cũng trở nên đáng nhớ. Anh không cần phép màu Giáng sinh, anh có em rồi.', // TODO(owner)
+      'Bột màu dính đầy áo, cát dính đầy chân, hai đứa mặc quần đôi đỏ rực, còn em ngồi trên lưng anh giơ tay chiến thắng. Anh hứa sẽ cõng em thêm thật nhiều chặng đường nữa, mỏi mấy cũng không thả em xuống đâu.', // TODO(owner)
   },
   {
     id: 4,
     layout: 'stack',
-    image: '/images/cards/04.webp', // TODO(owner)
-    title: 'Thiệp số 4', // TODO(owner)
+    image: '/images/cards/04.webp',
+    title: 'Nắng chiều hôm ấy', // TODO(owner)
     message:
-      'Có những chuyện anh chưa kịp nói, có những lời anh chưa kịp cảm ơn. Thiệp này anh để dành cho tất cả những điều đó.', // TODO(owner)
+      'Một cánh cổng cổ kính, chút nắng vàng cuối ngày, và em đứng cạnh anh với bím tóc dài. Chẳng có gì đặc biệt cả, vậy mà anh nhớ mãi. Anh mong mình còn thật nhiều buổi chiều bình yên như thế, cùng nhau.', // TODO(owner)
   },
   {
     id: 5,
     layout: 'side',
-    image: '/images/cards/05.webp', // TODO(owner)
-    title: 'Thiệp số 5', // TODO(owner)
+    image: '/images/cards/05.webp',
+    title: 'Một chút máu, cả trái tim', // TODO(owner)
     message:
-      'Nếu ông già Noel hỏi anh muốn gì, anh sẽ xin thêm thật nhiều mùa Giáng sinh giống thế này. Có em, có nhạc, có đèn nhấp nháy.', // TODO(owner)
+      'Hôm đó hai đứa cùng đi hiến máu, mỗi người một miếng bông dán trên tay, ngồi ăn bánh uống sữa như hai đứa trẻ được thưởng. Anh tự hào về em lắm. Máu thì anh chia cho người lạ một ít, còn trái tim thì anh để dành hết cho em.', // TODO(owner)
   },
   {
     id: 6,
-    layout: 'stack',
-    image: '/images/cards/06.webp', // TODO(owner)
-    title: 'Thiệp số 6', // TODO(owner)
+    layout: 'side',
+    image: '/images/cards/06.webp',
+    title: 'Người mẫu phía sau', // TODO(owner)
     message:
-      'Anh thích cách em cười khi thấy đèn Giáng sinh. Anh làm cây thông này chỉ để được thấy nụ cười đó thêm một lần nữa.', // TODO(owner)
+      'Em chụp selfie nghiêm túc, còn anh ở phía sau vuốt tóc tạo dáng như người mẫu. Anh chỉ cần được ở trong khung hình của em như thế: không cần đứng giữa, chỉ cần ở ngay sau lưng, để lúc nào em quay lại cũng thấy anh.', // TODO(owner)
   },
   {
     id: 7,
-    layout: 'side',
-    image: '/images/cards/07.webp', // TODO(owner)
-    title: 'Thiệp số 7', // TODO(owner)
-    message: 'Mỗi năm anh lại có thêm một lý do để biết ơn. Năm nay lý do lớn nhất là em.', // TODO(owner)
-  },
-  {
-    id: 8,
     layout: 'stack',
-    image: '/images/cards/08.webp', // TODO(owner)
-    title: 'Thiệp số 8', // TODO(owner)
-    message:
-      'Đừng lo nếu em chưa tìm thấy hết thiệp. Cũng như anh, chúng luôn ở đâu đó quanh em thôi.', // TODO(owner)
-  },
-  {
-    id: 9,
-    layout: 'side',
-    image: '/images/cards/09.webp', // TODO(owner)
-    title: 'Thiệp số 9', // TODO(owner)
-    message:
-      'Em đã mở gần hết rồi đấy. Còn một tấm nữa ở trên đỉnh cây, nhưng nó chỉ sáng lên khi em đã đọc đủ chín tấm này. Giống như anh, chỉ sáng lên khi có em.', // TODO(owner)
-  },
-  {
-    id: 10,
-    layout: 'stack',
-    image: '/images/cards/10.webp', // TODO(owner)
+    image: '/images/cards/07.webp',
     title: 'Thiệp cuối cùng', // TODO(owner)
     message:
-      'Chúc em một Giáng sinh thật ấm, thật vui, và thật nhiều điều để mong chờ. Cảm ơn em vì đã ở đây, năm nay và những năm sau nữa. Merry Christmas, Nguyệt của anh.', // TODO(owner)
+      'Đây là tấm ảnh anh thích nhất, nên anh treo nó lên đỉnh cây. Em có để ý không, lần nào em thơm lên má, anh cũng cười ngố y như thế này. Chúc em một Giáng sinh thật ấm, thật vui. Cảm ơn em vì đã ở đây, năm nay và những năm sau nữa. Merry Christmas, Nguyệt của anh.', // TODO(owner)
   },
 ];
 
@@ -173,8 +152,10 @@ export const content: Content = {
   },
 };
 
-export const CARD_COUNT = 10;
-export const TOP_CARD_ID = 10;
+export const CARD_COUNT = 7;
+/** The last card hangs on the star and unlocks once every other card has been read. */
+export const TOP_CARD_ID = CARD_COUNT;
+export const HANGING_CARD_COUNT = CARD_COUNT - 1;
 export const BOX_COUNT = 5;
 export const GIFT_KINDS: readonly GiftKind[] = [
   'jumpscare',
