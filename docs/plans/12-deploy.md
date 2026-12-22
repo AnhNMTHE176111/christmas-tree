@@ -1,0 +1,57 @@
+# 12 · Deploy: GitHub Pages
+
+## Mục tiêu
+Push lên `main` → CI test → build với base đúng → deploy GitHub Pages. Repo public.
+
+## Việc cần làm
+1. Repo GitHub public (chủ dự án tạo, tên gợi ý `christmas-tree`). Settings → Pages → Source: **GitHub Actions**.
+2. `.github/workflows/deploy.yml`:
+   ```yaml
+   name: ci-deploy
+   on:
+     push: { branches: [main] }
+     workflow_dispatch:
+   permissions: { contents: read, pages: write, id-token: write }
+   concurrency: { group: pages, cancel-in-progress: true }
+   jobs:
+     test:
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+         - uses: actions/setup-node@v4
+           with: { node-version: 20, cache: npm }
+         - run: npm ci
+         - run: npm run check
+         - run: npx playwright install --with-deps chromium webkit
+         - run: npm run build
+         - run: npm run e2e
+         - if: failure()
+           uses: actions/upload-artifact@v4
+           with: { name: playwright-report, path: playwright-report }
+     build-deploy:
+       needs: test
+       runs-on: ubuntu-latest
+       environment: { name: github-pages, url: ${{ steps.deployment.outputs.page_url }} }
+       steps:
+         - uses: actions/checkout@v4
+         - uses: actions/setup-node@v4
+           with: { node-version: 20, cache: npm }
+         - run: npm ci
+         - run: npm run build
+           env: { GH_PAGES_BASE: "/${{ github.event.repository.name }}/" }
+         - uses: actions/configure-pages@v5
+         - uses: actions/upload-pages-artifact@v3
+           with: { path: dist }
+         - id: deployment
+           uses: actions/deploy-pages@v4
+   ```
+3. `vite.config.ts` đọc `GH_PAGES_BASE`. Mọi đường dẫn asset trong code dùng `import.meta.env.BASE_URL + 'images/...'` (helper `assetUrl(path)` trong `src/config.ts`), **không** hardcode `/images`.
+4. Thêm `public/.nojekyll`, `public/404.html` (copy index để refresh không 404, hoặc chỉ cần vì SPA 1 trang).
+5. Cache: Vite hash tên file nên không cần header đặc biệt. Ảnh trong `public/` không hash → khi thay ảnh, **đổi tên file** (vd `01-v2.webp`) hoặc thêm query `?v=` trong content để tránh cache cũ trên iPhone. Ghi rõ trong README.
+6. README.md ngắn (tiếng Việt): cách đổi ảnh/lời chúc (`src/content.ts`), chạy `npm run assets:optimize`, push là deploy; cách reset state (`?reset=1`).
+
+## Acceptance criteria
+- [ ] Push `main` → workflow xanh → URL `https://<user>.github.io/<repo>/` mở được trên iPhone.
+- [ ] Không request 404 trong Network (ảnh, audio, font).
+- [ ] Nếu test fail thì không deploy.
+- [ ] `workflow_dispatch` chạy được bằng tay.

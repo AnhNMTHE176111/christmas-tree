@@ -1,0 +1,98 @@
+# 11 · Testing: unit, e2e, debug API
+
+## Mục tiêu
+Mọi luồng quan trọng được kiểm thử tự động, chạy local và CI. Opus phải tự chạy xanh trước khi báo xong một milestone.
+
+## Debug API (`src/debug/debug-api.ts`)
+Chỉ gắn `window.__xmas` khi `import.meta.env.DEV` **hoặc** URL có `?debug=1` (để e2e chạy trên bản build/preview). Không gắn ở production bình thường.
+
+```ts
+interface XmasDebug {
+  ready: boolean;                               // scene + content sẵn sàng (sau start screen)
+  version: string;
+  state: () => PersistedState;
+  reset: () => void;
+  skipStart: () => Promise<void>;               // bỏ qua start screen + intro camera, tắt audio
+  setGiftMap: (map: Record<string, GiftKind>) => void;   // ép map rồi reload state 3D
+  openCard: (id: number) => Promise<void>;      // mở overlay thiệp theo luồng thật (camera fly rút ngắn)
+  closeOverlay: () => Promise<void>;
+  beginTear: (boxId: string) => Promise<void>;  // vào luồng xé như doubletap
+  swipe: (dir: SwipeDir) => void;               // bơm sự kiện swipe vào gestures (bỏ qua pointer)
+  screenPositionOf: (name: string) => { x: number; y: number; visible: boolean }; // card:3, star, box:box2
+  rotateTo: (yaw: number) => void;              // xoay root để đưa object ra trước
+  faceObject: (name: string) => Promise<void>;  // xoay cây để object đối diện camera (dùng trước khi tap toạ độ thật)
+  perf: () => { fps: number; drawCalls: number; triangles: number; tier: string };
+  setAnimationSpeed: (mult: number) => void;    // GSAP globalTimeline.timeScale, e2e đặt 8
+  flags: { reducedMotion: boolean };
+}
+```
+Ngoài ra thêm `data-testid` cho mọi phần tử DOM tương tác: `start-button`, `music-button`, `progress-chip`, `toast`, `card-overlay`, `card-close`, `card-prev`, `card-next`, `card-title`, `card-message`, `card-image`, `tear-hint`, `tear-cancel`, `reveal-panel`, `reveal-title`, `reveal-close`, `fallback`.
+
+## Unit tests (Vitest, `tests/unit/`)
+Môi trường `jsdom` cho DOM, `node` cho logic thuần.
+- `content.spec.ts`: `validateContent` với content thật → `[]`; từng lỗi (thiếu id, trùng id, 9 thiệp, 4 quà, kind trùng, ảnh rỗng, tearSequence ≠ 3).
+- `rng.spec.ts`: cùng seed → cùng chuỗi; shuffle là hoán vị; seed khác → khác.
+- `store.spec.ts`: load mới, persist, markCardViewed idempotent, unlockTop khi đủ 9, markBoxOpened, giftMap tái sinh khi content đổi, localStorage rác, localStorage throw → in-memory.
+- `swipe.spec.ts`: `classifySwipe` 4 hướng, quá ngắn, quá chậm, chéo 45° → null, lệch 30° → vẫn nhận.
+- `card-layout.spec.ts`: sinh vị trí 9 thiệp với seed cố định → khoảng cách tối thiểu ≥ 0.45, y trong khoảng, không trùng id.
+- `tear-flow.spec.ts`: state machine thuần (tách logic khỏi Three): đúng hướng tăng bước, sai hướng không tăng, 3 đúng → `opening`, cancel → `idle`, không cho begin khi đã opened.
+- `strings.spec.ts`: không chuỗi rỗng, hàm số nhiều "Còn N thiệp" đúng.
+- `synth-sfx.spec.ts`: với `OfflineAudioContext` mock, mỗi SFX trả `AudioBuffer` độ dài > 0 (nếu khó mock → test hàm envelope thuần và đánh dấu).
+
+Mục tiêu coverage logic thuần ≥ 80% (`vitest --coverage`, không tính file Three/render).
+
+## E2E (Playwright, `tests/e2e/`)
+
+### Cấu hình `playwright.config.ts`
+- `webServer`: `npm run preview` (chạy trên **bản build**, base `/`), port 4173.
+- Projects:
+  1. `mobile-chromium`: `devices['iPhone 14 Pro Max']` nhưng `browserName: 'chromium'` (Playwright hỗ trợ emulation viewport/touch/DPR), args `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`. **Đây là project bắt buộc xanh trên CI.**
+  2. `mobile-webkit`: `devices['iPhone 14 Pro Max']` (WebKit thật). Chạy local và CI nhưng `retries: 2`, và nếu WebGL không khởi tạo được trong headless WebKit thì test `skip` có log rõ (kiểm `__xmas.ready` trong 15 s). Không được xoá project này.
+- `baseURL: http://localhost:4173/?debug=1`; mọi test `goto('/?debug=1&reset=1')` rồi `skipStart()` và `setAnimationSpeed(8)` trừ test start-screen.
+- `expect` timeout 10 s; `trace: 'retain-on-failure'`, `video: 'retain-on-failure'`, screenshot on failure.
+
+### Helpers (`tests/e2e/helpers.ts`)
+- `boot(page, { skipStart = true })`.
+- `tapAt(page, x, y)`: `page.touchscreen.tap` (Chromium) hoặc fallback dispatch PointerEvent qua `page.evaluate`.
+- `doubleTapAt(page, x, y)`: 2 tap cách 120 ms.
+- `swipe(page, dir)`: ưu tiên touch thật bằng CDP `Input.dispatchTouchEvent` (Chromium) với 6 điểm trung gian trong 200 ms; WebKit → `__xmas.swipe(dir)`.
+- `drag(page, dx)`: tương tự để test xoay.
+- `tapObject(page, name)`: `__xmas.faceObject(name)` → `screenPositionOf` → `tapAt`.
+
+### Test cases
+1. `start.spec.ts`: màn start hiện, nút enable sau load, tap → start ẩn, canvas visible, `__xmas.ready`.
+2. `scene.spec.ts`: sau boot, `perf().drawCalls ≤ 60` (swiftshader rộng hơn), screenshot baseline scene (`toHaveScreenshot` với `maxDiffPixelRatio: 0.05`, chỉ chạy ở chromium).
+3. `rotate-zoom.spec.ts`: drag ngang → yaw thay đổi (đọc qua `__xmas`); pinch khó giả lập → test qua `rig.zoomBy` bằng debug + kiểm clamp.
+4. `cards.spec.ts`:
+   - tap thật vào `card:1` → overlay mở, title/message đúng content, layout class đúng.
+   - next/prev vòng tròn và bỏ qua 10.
+   - đóng → overlay ẩn, state có 1.
+   - mở 1..9 qua `openCard` → progress "9/9" → toast chứa "Ngôi sao", `state().topUnlocked`.
+   - tap star trước khi đủ (test riêng với reset) → toast "Còn 9 thiệp".
+   - mở thiệp 10 → overlay đặc biệt có nút "Yêu em".
+   - reload → state giữ, star vẫn unlocked (`__xmas.state()`).
+5. `gifts.spec.ts`:
+   - `setGiftMap` cố định (box1→jumpscare … box5→chicken-feet).
+   - doubletap thật vào `box:box2` → `tear-hint` hiện với text đúng hướng đầu.
+   - swipe sai → hint vẫn bước 1, toast; swipe đúng ×3 → `reveal-panel` với title đúng kind.
+   - đóng → state `openedBoxes` có box2; reload → doubletap box2 không hiện tear-hint, tap đơn hiện reveal lại.
+   - lặp cho 5 hộp (parametrized) để chạy cả 5 reveal không lỗi console (bắt `page.on('pageerror')` và `console.error` → fail).
+   - cancel giữa chừng → không ghi state.
+6. `audio.spec.ts`: music-button toggle đổi `aria-pressed` và `state().muted`, giữ sau reload. (Không kiểm âm thanh thật.)
+7. `fallback.spec.ts`: chromium với `--disable-webgl --disable-webgl2` → `fallback` hiển thị và chứa 10 lời chúc.
+8. `console.spec.ts`: toàn bộ luồng hạnh phúc (mở 10 thiệp, 5 quà) không có `console.error`/`pageerror`.
+
+### CI
+Job `test` trong workflow (plan 12): `npm ci` → `npm run check` → `npx playwright install --with-deps chromium webkit` → `npm run build` → `npm run e2e`. Upload `playwright-report` làm artifact khi fail. Deploy chỉ chạy khi `test` xanh.
+
+## Acceptance criteria
+- [ ] `npm run test` xanh, coverage logic ≥ 80%.
+- [ ] `npm run e2e` xanh ở project `mobile-chromium` local và CI; `mobile-webkit` xanh hoặc skip có lý do in ra.
+- [ ] Debug API không xuất hiện khi mở production không có `?debug=1`.
+- [ ] Mọi test không dùng `waitForTimeout` cố định > 500 ms; chờ bằng `expect.poll` / locator.
+
+## Ghi chú implement (Opus, 2026-12-22, M0–M2)
+- Debug API hiện có: `ready, version, perf(), rotateTo(yaw), setAnimationSpeed(mult), screenPositionOf(name), faceObject(name)` + phần bổ sung phục vụ e2e: `camera()` (yaw/pitch/distance/target), `zoomBy(f)`, `pickAt(x,y)`, `gestureMode()`, `swipe(dir)`, `setStarUnlocked(b)`, `flags.reducedMotion`, `three {scene,camera,renderer}`. Milestone sau thêm hàm bằng `extendDebug({...})` trong `src/debug/debug-api.ts`.
+- Chưa có start screen (M5) nên `boot()` trong `tests/e2e/helpers.ts` chỉ chờ `ready`; có TODO gọi `skipStart()` + `setAnimationSpeed(8)`.
+- `scene.spec.ts` hiện chỉ lưu screenshot `test-results/scene.png` để duyệt bằng mắt, chưa dùng `toHaveScreenshot` (tuyết/đèn động → cần đóng băng thời gian trước khi làm baseline, để M6).
+- WebKit headless trên Windows có WebGL và đang chạy xanh; cơ chế skip-có-log vẫn giữ trong `skipIfNoWebGL`.
