@@ -31,6 +31,7 @@ describe('sfx names', () => {
       'paper-tear',
       'gift-pop',
       'jumpscare',
+      'reveal-legendary',
     ];
     expect([...SFX_NAMES].sort()).toEqual([...used].sort());
     expect(isSfxName('tap-bell')).toBe(true);

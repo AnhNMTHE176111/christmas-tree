@@ -355,4 +355,3 @@ export const TOY_FLOAT = {
   fit: { distance: 2.4, fillHeight: 0.78, fillWidth: 0.9, tilt: 0.2, bob: 0.04 },
   light: { ambient: 0.1, key: 0.7, fill: 0.1, spec: 0.25, rim: 0.2 },
 };
-export const HEARTS_COUNT = 25;

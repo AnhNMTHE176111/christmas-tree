@@ -1,0 +1,386 @@
+/*
+ * Jungkook "legendary card pull" reveal (src/gifts/reveals/jungkook.ts, plan 07).
+ * Only transform / opacity animate (compositor); the card is DOM, particles + rays are one canvas.
+ * BTS purple + magenta + gold; this is the one reveal allowed to be loud.
+ */
+.legend {
+  --violet: #8e44ff;
+  --violet-soft: #c9a7ff;
+  --magenta: #f05bb5;
+  --cx: 50%;
+  --cy: 40%;
+  --pop: 60px;
+  --aura: 600px;
+  --cw: 330px;
+  --r: 18px;
+  --b: 5px;
+  position: absolute;
+  inset: 0;
+}
+.reveal-stage > .legend {
+  pointer-events: none;
+}
+.legend__dim,
+.legend__flash,
+.legend__fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.legend__dim {
+  background: radial-gradient(
+    circle at var(--cx) var(--cy),
+    rgba(72, 26, 140, 0.8) 0,
+    rgba(36, 12, 76, 0.87) 38%,
+    rgba(9, 4, 26, 0.93) 78%
+  );
+  opacity: 0;
+}
+.legend__flash {
+  background: radial-gradient(
+    circle at var(--cx) var(--cy),
+    #ffffff 0,
+    #f6ecff 22%,
+    rgba(201, 167, 255, 0.92) 50%,
+    rgba(142, 68, 255, 0.78) 100%
+  );
+  opacity: 0;
+}
+.legend__aura {
+  position: absolute;
+  left: var(--cx);
+  top: var(--cy);
+  width: var(--aura);
+  height: var(--aura);
+  margin: calc(var(--aura) / -2) 0 0 calc(var(--aura) / -2);
+  pointer-events: none;
+  opacity: 0;
+}
+.legend__aura::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(186, 120, 255, 0.55) 0,
+    rgba(142, 68, 255, 0.3) 30%,
+    rgba(240, 91, 181, 0.12) 50%,
+    rgba(142, 68, 255, 0) 68%
+  );
+}
+.legend.is-idle .legend__aura::before {
+  animation: legend-aura 3.4s ease-in-out infinite;
+}
+
+/* ---- Card: pos (layout) > float (idle bob + perspective) > spin (intro) > bounce (tap) > tilt */
+.legend__pos {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.legend__float {
+  width: 100%;
+  height: 100%;
+  perspective: 1100px;
+}
+.legend.is-idle .legend__float {
+  animation: legend-float 4.4s ease-in-out infinite;
+}
+.legend__spin,
+.legend__bounce,
+.legend__tilt {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.legend__tilt {
+  will-change: transform;
+}
+.legend__face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.legend__face--back {
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  border: var(--b) solid var(--gold);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.45) 0, rgba(255, 209, 102, 0) 34%),
+    repeating-conic-gradient(from 0deg at 50% 50%, #2c1061 0deg 9deg, #3f1a88 9deg 18deg);
+  box-shadow:
+    0 0 30px rgba(142, 68, 255, 0.8),
+    inset 0 0 30px rgba(7, 2, 20, 0.6);
+  transform: rotateY(180deg);
+}
+.legend__face--back span {
+  font-size: 84px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow:
+    0 0 18px rgba(255, 209, 102, 0.9),
+    0 0 40px rgba(240, 91, 181, 0.6);
+}
+.legend__frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--r);
+  box-shadow:
+    0 0 22px rgba(142, 68, 255, 0.85),
+    0 0 60px rgba(240, 91, 181, 0.35),
+    0 18px 40px rgba(5, 2, 16, 0.6);
+}
+/* Animated gradient border: an oversized conic gradient spinning behind the inner panel. */
+.legend__frame::before {
+  content: '';
+  position: absolute;
+  inset: -45%;
+  background: conic-gradient(
+    from 0deg,
+    #ffd166,
+    #ff9ad5,
+    #8e44ff,
+    #c9a7ff,
+    #ffe6a8,
+    #f05bb5,
+    #8e44ff,
+    #ffd166
+  );
+  animation: legend-spin 6s linear infinite;
+}
+.legend__inner {
+  position: absolute;
+  inset: var(--b);
+  overflow: hidden;
+  border-radius: calc(var(--r) - var(--b));
+  background:
+    radial-gradient(70% 45% at 50% 32%, rgba(255, 226, 255, 0.55) 0, rgba(255, 226, 255, 0) 100%),
+    radial-gradient(130% 90% at 50% 20%, #8a4ff0 0, #5520b0 38%, #270b5e 72%, #14062f 100%);
+}
+/* Faint sparkle dust + a sunburst behind the figure (static, painted once). */
+.legend__inner::before,
+.legend__inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.legend__inner::before {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.9) 0 1px, transparent 2px),
+    radial-gradient(circle at 78% 16%, rgba(255, 230, 168, 0.9) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 86% 44%, rgba(255, 255, 255, 0.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 12% 58%, rgba(255, 190, 235, 0.85) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 30% 8%, rgba(255, 255, 255, 0.7) 0 1px, transparent 2px),
+    radial-gradient(circle at 64% 6%, rgba(255, 255, 255, 0.7) 0 1px, transparent 2px);
+}
+.legend__inner::after {
+  background: repeating-conic-gradient(
+    from 0deg at 50% 34%,
+    rgba(255, 255, 255, 0.1) 0deg 6deg,
+    rgba(255, 255, 255, 0) 6deg 18deg
+  );
+  -webkit-mask: radial-gradient(circle at 50% 34%, #000 0, transparent 62%);
+  mask: radial-gradient(circle at 50% 34%, #000 0, transparent 62%);
+}
+/* The cut-out: box = inner panel extended upward by --pop, so the head breaks the frame. */
+.legend__figure-clip {
+  position: absolute;
+  left: var(--b);
+  right: var(--b);
+  bottom: var(--b);
+  top: calc(var(--pop) * -1);
+  overflow: hidden;
+  border-radius: 0 0 calc(var(--r) - var(--b)) calc(var(--r) - var(--b));
+  pointer-events: none;
+}
+.legend__figure {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  transform: scale(1.05);
+  transform-origin: 50% 35%;
+  filter: drop-shadow(0 0 8px rgba(214, 160, 255, 0.75));
+  -webkit-user-drag: none;
+  user-select: none;
+  will-change: transform;
+}
+/* Holographic foil: a diagonal rainbow band sweeping over the card (color-dodge). */
+.legend__foil {
+  position: absolute;
+  inset: var(--b);
+  overflow: hidden;
+  border-radius: calc(var(--r) - var(--b));
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+  /* Fade in below the top edge: the head crosses it, so a hard start would draw a seam on the face. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 26%);
+}
+.legend__foil-band,
+.legend__glint {
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+}
+.legend__foil-band {
+  background: linear-gradient(
+    120deg,
+    rgba(0, 0, 0, 0) 39%,
+    rgba(255, 110, 210, 0.34) 44%,
+    rgba(170, 120, 255, 0.44) 47%,
+    rgba(255, 220, 150, 0.38) 50%,
+    rgba(255, 140, 220, 0.26) 53%,
+    rgba(0, 0, 0, 0) 58%
+  );
+  transform: translate3d(-40%, -40%, 0);
+  opacity: 0.5;
+}
+.legend.is-idle .legend__foil-band {
+  animation: legend-foil 3.8s ease-in-out infinite;
+}
+.legend__glint {
+  background: linear-gradient(
+    105deg,
+    rgba(255, 255, 255, 0) 40%,
+    rgba(255, 255, 255, 0.95) 50%,
+    rgba(255, 255, 255, 0) 60%
+  );
+  transform: translateX(-170%);
+}
+.legend__badge {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  padding: 0 2px;
+  font-family: var(--font-body);
+  font-size: 26px;
+  font-style: italic;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #ffe7a3;
+  background: linear-gradient(180deg, #fffbe8 0%, #ffd166 48%, #e0a62a 52%, #fff0b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.85)) drop-shadow(0 1px 0 #6b2fb8);
+}
+.legend__plate {
+  position: absolute;
+  left: var(--b);
+  right: var(--b);
+  bottom: var(--b);
+  padding: 26px 8px 10px;
+  border-radius: 0 0 calc(var(--r) - var(--b)) calc(var(--r) - var(--b));
+  background: linear-gradient(
+    to top,
+    rgba(22, 6, 50, 0.94) 0,
+    rgba(34, 10, 74, 0.78) 55%,
+    rgba(34, 10, 74, 0) 100%
+  );
+  text-align: center;
+  pointer-events: none;
+}
+.legend__stars {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--gold);
+  text-shadow:
+    0 0 8px rgba(255, 209, 102, 0.95),
+    0 0 16px rgba(240, 91, 181, 0.6);
+}
+.legend__stars i {
+  display: inline-block;
+  font-style: normal;
+}
+.legend__name {
+  margin-top: 5px;
+  font-family: var(--font-body);
+  font-size: min(17px, calc(var(--cw) * 0.056));
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow:
+    0 0 10px rgba(201, 167, 255, 0.95),
+    0 0 22px rgba(142, 68, 255, 0.8);
+}
+.legend__rarity {
+  margin-top: 3px;
+  font-family: var(--font-body);
+  font-size: min(10.5px, calc(var(--cw) * 0.034));
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--gold-pale);
+  opacity: 0.92;
+}
+
+@keyframes legend-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes legend-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0);
+  }
+}
+@keyframes legend-foil {
+  0% {
+    transform: translate3d(-40%, -40%, 0);
+  }
+  55%,
+  100% {
+    transform: translate3d(40%, 40%, 0);
+  }
+}
+@keyframes legend-aura {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .legend .legend__frame::before,
+  .legend.is-idle .legend__float,
+  .legend.is-idle .legend__foil-band,
+  .legend.is-idle .legend__aura::before {
+    animation: none;
+  }
+}
+.legend.is-reduced .legend__frame::before,
+.legend.is-reduced.is-idle .legend__float,
+.legend.is-reduced.is-idle .legend__foil-band,
+.legend.is-reduced.is-idle .legend__aura::before {
+  animation: none;
+}
