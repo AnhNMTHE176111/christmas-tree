@@ -1,7 +1,7 @@
 import './ui/styles/base.css';
 import { version } from '../package.json';
 import { Controller } from '@/interaction/controller';
-import { Fog } from 'three';
+import { Fog, Group, Mesh } from 'three';
 import { CameraRig } from '@/interaction/camera-rig';
 import {
   CAMERA_DEFAULT_DISTANCE,
@@ -25,10 +25,12 @@ import { createCardsFlow } from '@/cards/cards-flow';
 import { createStarBurst } from '@/cards/star-burst';
 import { createGiftBoxes } from '@/gifts/gift-boxes';
 import { createGiftsFlow } from '@/gifts/tear-flow';
+import { getToyMesh } from '@/gifts/reveals';
 import { createStore, defaultStorage, handleResetQuery } from '@/state/store';
 import { createAudio } from '@/audio/audio';
-import { collectImageUrls, DEFAULT_FONTS, preloadAssets } from '@/loader';
+import { AUDIO_GATE_MS, collectImageUrls, DEFAULT_FONTS, loadImage, preloadAssets } from '@/loader';
 import { hasWebGL, showFallback } from '@/ui/fallback';
+import { handleContextLoss } from '@/ui/context-lost';
 import { createDragHint } from '@/ui/hint';
 import { createMusicButton } from '@/ui/music-button';
 import { createStartScreen } from '@/ui/start-screen';
@@ -58,6 +60,10 @@ function boot(): void {
   handleResetQuery(storage);
   const store = createStore(content, { storage });
   window.addEventListener('pagehide', () => store.flush());
+  // iOS may kill a backgrounded tab without a pagehide: hidden is the last reliable moment.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') store.flush();
+  });
 
   const canvas = document.getElementById('scene') as HTMLCanvasElement | null;
   if (!canvas || !hasWebGL()) {
@@ -124,6 +130,14 @@ function boot(): void {
   rig.setYaw(-card1.theta);
 
   const uiRoot = document.getElementById('ui')!;
+  handleContextLoss({
+    canvas,
+    parent: uiRoot,
+    onLost: () => {
+      app.stop();
+      store.flush();
+    },
+  });
   const toast = createToast(uiRoot);
   const cards = createCardsFlow({
     content,
@@ -199,8 +213,6 @@ function boot(): void {
       ease: 'power3.out',
     });
 
-  // Render behind the start screen from now on: compiles shaders and keeps the canvas warm.
-  app.start();
   // Intro start pose (far + as high as the rig allows), hidden by the start screen. A zero-duration
   // tween applies instantly. Re-applied on every resize until the intro runs, because the rig's own
   // resize handler re-fits (and clamps) the distance.
@@ -214,19 +226,45 @@ function boot(): void {
     });
   });
 
+  // Objects that only join the scene later (gift reveals), compiled up front with the scene so the
+  // first gift open doesn't hitch. Kept alive: disposing them would free the cached programs.
+  const warmGroup = new Group();
+  warmGroup.add(
+    getToyMesh().clone(),
+    new Mesh(giftBoxes.boxes[0]!.bands[0]!.geometry, giftBoxes.makeFadingMaterial()),
+  );
+
+  // Gate the start button on what the first minute needs (plan 10): fonts, card photos, the
+  // compiled scene and, for a while, the music. Gift photos are only seen after a 3-swipe tear, so
+  // they load after the gate instead of competing for bandwidth with it.
   const loading = preloadAssets({
-    images: collectImageUrls(content),
+    images: collectImageUrls({ cards: content.cards, gifts: [] }),
     fonts: DEFAULT_FONTS,
     audio: () => audio.load(),
+    // The 1.6 MB BGM must not hold the button on slow links: after this the user can start and the
+    // music fades in once it has loaded (Howler queues the play).
+    audioTimeoutMs: AUDIO_GATE_MS,
     tasks: [
-      () => app.renderer.compileAsync(app.scene, app.camera).then(() => undefined),
-      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+      () => world.ornaments.buildEnv(),
+      // Scene programs, then the hidden card/gift extras: separate tasks so a tap can land between.
+      () => world.postfx.warmUp(),
+      () => world.postfx.warmUp(warmGroup),
+      // Only now start rendering (behind the start screen): every program is linked, so the first
+      // frames don't block the main thread.
+      () => {
+        app.start();
+        return new Promise<void>((r) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => r())),
+        );
+      },
     ],
     onProgress: (p) => start.setProgress(p),
   }).then(() => {
     start.enableStart();
     // ready = scene built + preload done + frames rendered (the start screen may still show).
     if (debug) debug.ready = true;
+    const later = collectImageUrls({ cards: [], gifts: content.gifts });
+    for (const url of later) void loadImage(url).catch(() => undefined);
   });
 
   void (async () => {
@@ -304,9 +342,21 @@ function boot(): void {
       },
       overlayOpen: () => cards.isOpen() || gifts.isOpen(),
       starUnlocked: () => world.star.isUnlocked(),
+      // 1 = hanging card shown, 0 = faded out while its overlay is open (QA pass).
+      cardVisibility: (id: number) => cards3d.visibilityOf(id),
       toast: (msg: string) => toast.show(msg),
     });
   }
 }
 
-boot();
+// Let the browser paint the static start screen (index.html) before the heavy scene setup runs;
+// otherwise a warm cache executes the bundle before the first paint and the screen stays blank.
+let booted = false;
+const bootOnce = () => {
+  if (booted) return;
+  booted = true;
+  boot();
+};
+requestAnimationFrame(() => setTimeout(bootOnce, 0));
+// rAF doesn't fire in a background tab; don't wait for the tab to become visible.
+setTimeout(bootOnce, 250);

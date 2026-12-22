@@ -18,10 +18,27 @@
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!--
+      Web fonts must not block the first paint of the start screen (slow links): load the Google
+      Fonts CSS as a non-blocking stylesheet; text swaps in when it arrives (display=swap anyway).
+    -->
+    <link
+      rel="preload"
+      as="style"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Dancing+Script:wght@700&display=swap"
+    />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Dancing+Script:wght@700&display=swap"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Dancing+Script:wght@700&display=swap"
+      />
+    </noscript>
     <!--
       Critical CSS for the start screen (plan 10): it must paint before the JS bundle (and its CSS)
       arrives, so it cannot use src/ui/styles/tokens.css. The values below mirror those tokens.

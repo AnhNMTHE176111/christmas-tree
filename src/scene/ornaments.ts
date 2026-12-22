@@ -65,6 +65,11 @@ export interface OrnamentsHandle {
   object: Group;
   update(time: number): void;
   setTier(tier: PerfTier): void;
+  /**
+   * Build the reflection map (PMREM of a RoomEnvironment, ~0.5 s of main thread incl. its shader
+   * compile). Deferred so it runs as a preload step after the start screen painted, not at boot.
+   */
+  buildEnv(): void;
   /** Re-deal the ornaments so none sits within ORNAMENT_CARD_CLEARANCE of a card or its string. */
   excludeCards(cards: readonly CardLike[]): void;
   /** Extra point exclusions (replaces the previous point list). */
@@ -171,19 +176,15 @@ void main() {
 export function createOrnaments(opts: OrnamentsOptions): OrnamentsHandle {
   const hide = { value: new Vector2(ORNAMENT_HIDE_FACING[0], ORNAMENT_HIDE_FACING[1]) };
 
-  // Reflection map for the ornament materials only (scene.environment stays untouched).
-  const pmrem = new PMREMGenerator(opts.renderer);
-  const room = new RoomEnvironment();
-  const envMap: Texture = pmrem.fromScene(room, ORNAMENT_ENV_BLUR).texture;
-  room.dispose();
-  pmrem.dispose();
+  // Reflection map for the ornament materials only (scene.environment stays untouched). Built by
+  // buildEnv() (preload task); until then the materials render without it.
+  let envMap: Texture | null = null;
 
   const gloss = ornamentMaterial(
     {
       color: 0xffffff,
       metalness: BAUBLE_GLOSS.metalness,
       roughness: BAUBLE_GLOSS.roughness,
-      envMap,
       envMapIntensity: BAUBLE_GLOSS.envIntensity,
     },
     hide,
@@ -194,14 +195,13 @@ export function createOrnaments(opts: OrnamentsOptions): OrnamentsHandle {
       color: 0xffffff,
       metalness: BAUBLE_MATTE.metalness,
       roughness: BAUBLE_MATTE.roughness,
-      envMap,
       envMapIntensity: BAUBLE_MATTE.envIntensity,
     },
     hide,
     BAUBLE_SELF_LIGHT,
   );
   const cap = ornamentMaterial(
-    { color: BAUBLE_CAP.color, metalness: 0.9, roughness: 0.3, envMap, envMapIntensity: 1 },
+    { color: BAUBLE_CAP.color, metalness: 0.9, roughness: 0.3, envMapIntensity: 1 },
     hide,
     BAUBLE_SELF_LIGHT,
   );
@@ -210,7 +210,6 @@ export function createOrnaments(opts: OrnamentsOptions): OrnamentsHandle {
       color: 0xffffff,
       metalness: BOW_SATIN.metalness,
       roughness: BOW_SATIN.roughness,
-      envMap,
       envMapIntensity: BOW_SATIN.envIntensity,
       side: DoubleSide,
     },
@@ -361,12 +360,16 @@ export function createOrnaments(opts: OrnamentsOptions): OrnamentsHandle {
     bowMesh.count = 1 + Math.min(c.bows, layout.bows.length);
   }
 
-  let envOn = true;
-  function setEnv(on: boolean) {
-    if (on === envOn) return;
-    envOn = on;
+  let envWanted = true;
+  let envApplied: Texture | null | undefined;
+  function setEnv(want: boolean) {
+    envWanted = want;
+    const tex = want ? envMap : null;
+    if (tex === envApplied) return;
+    envApplied = tex;
+    const on = tex !== null;
     for (const { material, uniforms } of litMaterials) {
-      material.envMap = on ? envMap : null;
+      material.envMap = tex;
       material.needsUpdate = true;
       if (material !== satin.material)
         uniforms.uSelfLight.value = on ? BAUBLE_SELF_LIGHT : BAUBLE_SELF_LIGHT_LOW;
@@ -406,6 +409,15 @@ export function createOrnaments(opts: OrnamentsOptions): OrnamentsHandle {
       tier = next;
       setEnv(next !== 'low');
       applyCounts();
+    },
+    buildEnv() {
+      if (envMap) return;
+      const pmrem = new PMREMGenerator(opts.renderer);
+      const room = new RoomEnvironment();
+      envMap = pmrem.fromScene(room, ORNAMENT_ENV_BLUR).texture;
+      room.dispose();
+      pmrem.dispose();
+      setEnv(envWanted);
     },
     excludeCards(cards) {
       cardCaps = cardExclusions(cards);

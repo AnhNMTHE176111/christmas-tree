@@ -27,6 +27,8 @@ export interface XmasDebug {
   /** Inject a swipe into the gesture system (respects mode). */
   swipe(dir: SwipeDir): void;
   setStarUnlocked(unlocked: boolean): Promise<void>;
+  /** GPU resources three.js holds right now (leak checks, QA perf pass). */
+  gpuMemory(): { geometries: number; textures: number; programs: number };
   flags: { reducedMotion: boolean };
   /** Raw handles for ad-hoc inspection in the console / visual probes. */
   three: {
@@ -89,6 +91,9 @@ export function attachDebug(deps: DebugDeps): XmasDebug | null {
       app.root.worldToLocal(tmp);
       const theta = Math.atan2(tmp.x, tmp.z);
       await rig.flyTo({ yaw: -theta, duration: 0.4 });
+      // The rig's pose reaches the camera in the next app frame; screen positions read right after
+      // this resolves must already see the final pose (software GL runs at a few fps).
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
     },
     camera: () => rig.getState(),
     zoomBy: (f) => rig.zoomBy(f),
@@ -99,6 +104,11 @@ export function attachDebug(deps: DebugDeps): XmasDebug | null {
     gestureMode: () => gestures.getMode(),
     swipe: (dir) => gestures.emit('swipe', { dir, distance: 120, duration: 200 }),
     setStarUnlocked: (u) => world.star.setUnlocked(u),
+    gpuMemory: () => ({
+      geometries: app.renderer.info.memory.geometries,
+      textures: app.renderer.info.memory.textures,
+      programs: app.renderer.info.programs?.length ?? 0,
+    }),
     flags: { reducedMotion: deps.reducedMotion },
     three: { scene: app.scene, camera: app.camera, renderer: app.renderer },
   };

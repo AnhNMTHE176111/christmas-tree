@@ -1,4 +1,4 @@
-import { Vector2 } from 'three';
+import { type Material, type Object3D, Texture, Vector2 } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -21,6 +21,13 @@ export interface PostFxHandle {
   onTierChange(cb: (tier: PerfTier) => void): void;
   /** Stop adaptive tier changes (used when a tier is forced via ?tier=). */
   lockTier(): void;
+  /**
+   * Pre-compile every material of the scene, or of `extra` (objects not in the scene yet, e.g. gift
+   * reveal meshes, lit by the scene's lights), for the composer's render target, and upload their
+   * textures, so the first frame and the first card / gift open never stall on shader linking or
+   * texture upload.
+   */
+  warmUp(extra?: Object3D): Promise<void>;
 }
 
 /**
@@ -80,7 +87,41 @@ export function createPostFx(app: SceneHandles): PostFxHandle {
     else locked = true; // stable: stop measuring
   });
 
+  function uploadTextures(root: Object3D) {
+    const seen = new Set<Texture>();
+    const visit = (v: unknown) => {
+      if (v instanceof Texture && !seen.has(v)) {
+        seen.add(v);
+        renderer.initTexture(v);
+      }
+    };
+    root.traverse((o) => {
+      const mats = (o as Object3D & { material?: Material | Material[] }).material;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        for (const v of Object.values(m)) visit(v);
+        const uniforms = (m as Material & { uniforms?: Record<string, { value: unknown }> })
+          .uniforms;
+        if (uniforms) for (const u of Object.values(uniforms)) visit(u?.value);
+      }
+    });
+  }
+
   return {
+    async warmUp(extra) {
+      // Programs depend on the render target (tone mapping / output colour space are applied by
+      // OutputPass, not by the scene materials), so compile for the target RenderPass draws into.
+      // One root per call: the caller runs the scene and the extras as separate main-thread tasks.
+      const root = extra ?? scene;
+      const prev = renderer.getRenderTarget();
+      renderer.setRenderTarget(composer.readBuffer);
+      const job = extra
+        ? renderer.compileAsync(extra, camera, scene)
+        : renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(prev);
+      await job;
+      uploadTextures(root);
+    },
     getPerfTier: () => tier,
     setTier: apply,
     onTierChange(cb) {

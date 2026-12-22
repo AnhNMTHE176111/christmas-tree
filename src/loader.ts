@@ -19,6 +19,13 @@ export const LOAD_WEIGHTS: Readonly<Record<LoadGroup, number>> = {
 /** Per-item timeout (plan 10). */
 export const ASSET_TIMEOUT_MS = 10_000;
 
+/**
+ * How long the start button waits for the background music (QA perf pass). The 1.6 MB BGM is the
+ * largest download; on slow links the user may start before it arrives and the music fades in when
+ * it has loaded.
+ */
+export const AUDIO_GATE_MS = 6_000;
+
 /** Font faces to warm up before the first overlay shows (plan 03). */
 export const DEFAULT_FONTS: readonly string[] = [
   '700 1em "Dancing Script"',
@@ -140,11 +147,32 @@ export function loadImage(url: string): Promise<void> {
   return loaded;
 }
 
+/**
+ * Resolves once every web-font stylesheet (index.html loads Google Fonts non-blocking) has loaded
+ * or failed, so document.fonts.load() knows their @font-face rules.
+ */
+export function webFontCssReady(doc: Document | undefined = globalThis.document): Promise<void> {
+  if (!doc) return Promise.resolve();
+  const links = Array.from(
+    doc.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][href*="fonts.googleapis"]'),
+  );
+  return Promise.all(
+    links.map((l) =>
+      l.sheet
+        ? undefined
+        : new Promise<void>((resolve) => {
+            l.addEventListener('load', () => resolve(), { once: true });
+            l.addEventListener('error', () => resolve(), { once: true });
+          }),
+    ),
+  ).then(() => undefined);
+}
+
 /** document.fonts.load for one CSS font shorthand; resolves immediately without the API. */
 export function loadFont(spec: string): Promise<void> {
   const fonts = typeof document !== 'undefined' ? document.fonts : undefined;
   if (!fonts || typeof fonts.load !== 'function') return Promise.resolve();
-  return fonts.load(spec).then(() => undefined);
+  return webFontCssReady().then(() => fonts.load(spec).then(() => undefined));
 }
 
 /** Lets the browser paint (and handle the tap) between scene warm-up chunks. */
@@ -167,11 +195,13 @@ export interface PreloadOptions {
   fonts?: readonly string[];
   /** Background music load (e.g. resolves on Howler `load`). Counts 20 %. */
   audio?: () => Promise<void>;
-  /** Scene warm-up chunks (textures, geometry, shader compile). Run one by one, yielding between. */
+  /** Scene warm-up chunks (textures, geometry, shader compile). Run one by one, each in its own task. */
   tasks?: ReadonlyArray<() => Promise<void> | void>;
   onProgress?: (p: number) => void;
   /** Per-item timeout, default ASSET_TIMEOUT_MS. */
   timeoutMs?: number;
+  /** Timeout of the audio item, default `timeoutMs`. */
+  audioTimeoutMs?: number;
 }
 
 export interface PreloadResult {
@@ -195,8 +225,13 @@ export async function preloadAssets(opts: PreloadOptions): Promise<PreloadResult
     opts.onProgress,
   );
   const result: PreloadResult = { timedOut: [], failed: [] };
-  const run = async (group: LoadGroup, label: string, start: () => Promise<unknown>) => {
-    const outcome = await settleWithTimeout(label, start, ms);
+  const run = async (
+    group: LoadGroup,
+    label: string,
+    start: () => Promise<unknown>,
+    timeout: number = ms,
+  ) => {
+    const outcome = await settleWithTimeout(label, start, timeout);
     if (outcome === 'timeout') result.timedOut.push(label);
     if (outcome === 'error') result.failed.push(label);
     tracker.complete(group);
@@ -206,13 +241,15 @@ export async function preloadAssets(opts: PreloadOptions): Promise<PreloadResult
   for (const url of opts.images) jobs.push(run('assets', url, () => loadImage(url)));
   for (const spec of fonts) jobs.push(run('assets', `font ${spec}`, () => loadFont(spec)));
   const audio = opts.audio;
-  if (audio) jobs.push(run('audio', 'audio', audio));
+  if (audio) jobs.push(run('audio', 'audio', audio, opts.audioTimeoutMs ?? ms));
   jobs.push(
     (async () => {
       for (let i = 0; i < tasks.length; i++) {
+        // Yield first too: the caller (app boot) finishes its own task before the first chunk, so
+        // boot, each warm-up chunk and the first frame are separate main-thread tasks.
+        await yieldToMain();
         const task = tasks[i]!;
         await run('scene', `scene task #${i + 1}`, async () => task());
-        if (i < tasks.length - 1) await yieldToMain();
       }
     })(),
   );
