@@ -1,0 +1,68 @@
+/* Music toggle (plan 03 §Component UI 1, plan 08). Colours/fonts from tokens.css only. */
+.music-btn {
+  position: absolute;
+  top: calc(10px + var(--safe-top));
+  right: calc(10px + var(--safe-right));
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  backdrop-filter: blur(var(--glass-blur));
+  color: var(--gold);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.2s var(--ease-out),
+    transform 0.15s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+.music-btn:active {
+  transform: scale(0.92);
+}
+.music-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.music-btn[hidden] {
+  display: none;
+}
+.music-btn__icon {
+  display: block;
+  transform-origin: 50% 50%;
+}
+.music-btn.is-playing {
+  box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
+}
+.music-btn.is-playing .music-btn__icon {
+  animation: music-spin 6s linear infinite;
+}
+.music-btn__slash {
+  opacity: 0;
+  transition: opacity 0.2s var(--ease-out);
+}
+.music-btn.is-muted {
+  color: var(--snow);
+  opacity: 0.8;
+}
+.music-btn.is-muted .music-btn__slash {
+  opacity: 1;
+}
+.music-btn.is-muted .music-btn__note {
+  opacity: 0.7;
+}
+@keyframes music-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .music-btn.is-playing .music-btn__icon {
+    animation: none;
+  }
+}
