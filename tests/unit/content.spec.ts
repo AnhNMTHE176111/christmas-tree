@@ -13,7 +13,7 @@ describe('validateContent', () => {
     expect(content.cards.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(new Set(content.cards.map((c) => c.layout))).toEqual(new Set(['side', 'stack']));
     for (const c of content.cards) expect(c.image).toMatch(/images\/cards\/\d\d\.webp$/);
-    expect(content.cards[6]!.title).toBe('Thiệp cuối cùng');
+    expect(content.cards[6]!.title).toBe('Chụt Chụt');
   });
 
   it('ships every gift kind exactly once and 5 boxes', () => {
