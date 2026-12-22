@@ -119,6 +119,8 @@ Dung lượng (gzip/br qua mạng) — tổng **2 791 KB**:
   color space phụ thuộc target) bằng `compileAsync` (KHR_parallel_shader_compile nếu có), kể cả các
   vật chưa có trong scene (mesh quà toy, vật liệu băng giấy mờ dần), rồi `initTexture` mọi texture.
 - PMREM (`RoomEnvironment`) dời khỏi task dựng cảnh thành một bước riêng.
+- Mỗi bước warm-up bị chặn tối đa `WARMUP_MAX_MS` = 4 s: nếu context mất giữa chừng, `compileAsync`
+  không bao giờ xong; warm-up chỉ là tối ưu nên boot đi tiếp thay vì giữ nút Start.
 - Còn lại: task 485 ms (tạo context WebGL ~200 ms + Howler ~110 ms + dựng cảnh ~65 ms) và 637 ms
   (PMREM, compile đồng bộ bên trong three). Cả hai nằm sau start screen; muốn bỏ 637 ms phải nướng
   sẵn env map thành ảnh (mục 8).

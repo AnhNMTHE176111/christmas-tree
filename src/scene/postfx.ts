@@ -11,6 +11,7 @@ import {
   PERF_LOW_FPS,
   PERF_MID_FPS,
   PERF_SAMPLE_S,
+  WARMUP_MAX_MS,
 } from '@/config';
 import type { PerfTier } from '@/types';
 import type { SceneHandles } from './app-scene';
@@ -119,7 +120,9 @@ export function createPostFx(app: SceneHandles): PostFxHandle {
         ? renderer.compileAsync(extra, camera, scene)
         : renderer.compileAsync(scene, camera);
       renderer.setRenderTarget(prev);
-      await job;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const cap = new Promise<void>((r) => (timer = setTimeout(r, WARMUP_MAX_MS)));
+      await Promise.race([job, cap]).finally(() => clearTimeout(timer));
       uploadTextures(root);
     },
     getPerfTier: () => tier,
