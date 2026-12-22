@@ -225,6 +225,8 @@ test.describe('gifts', () => {
   }
 
   test('opening all 5 celebrates once', async ({ page }) => {
+    // Five full tears: ~1 min locally, slower on CI's software GL.
+    test.setTimeout(180_000);
     const ids = Object.keys(FIXED_MAP) as BoxId[];
     for (const [i, id] of ids.entries()) {
       await xmas(page, (d, b) => d.beginTear(b as string), id);

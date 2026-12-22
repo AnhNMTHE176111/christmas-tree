@@ -6,12 +6,18 @@ import { content } from '../../src/content';
  * polite message and all 10 wishes as text.
  */
 
+// The Chromium-only launch flags below crash WebKit's launcher (seen on Linux CI), so skip the whole
+// file before any browser starts.
+test.skip(
+  ({ browserName }) => browserName !== 'chromium',
+  'WebGL can only be switched off by flag in Chromium',
+);
+
 test.use({
   launchOptions: { args: ['--disable-webgl', '--disable-webgl2', '--disable-3d-apis'] },
 });
 
-test('no WebGL → fallback with all 10 wishes', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'WebGL can only be switched off by flag in Chromium');
+test('no WebGL → fallback with all 10 wishes', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
 
@@ -19,6 +25,7 @@ test('no WebGL → fallback with all 10 wishes', async ({ page, browserName }) =
   const fallback = page.getByTestId('fallback');
   await expect(fallback).toBeVisible();
   await expect(fallback).toContainText('không mở được cây thông 3D');
+  await expect(fallback).toContainText(`Giáng sinh của ${content.recipientName}`);
   await expect(page.getByTestId('start-screen')).toBeHidden();
 
   const wishes = fallback.getByTestId('fallback-wish');

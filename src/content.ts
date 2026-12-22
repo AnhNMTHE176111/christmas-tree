@@ -87,12 +87,12 @@ const cards: CardContent[] = [
     image: '/images/cards/10.webp', // TODO(owner)
     title: 'Thiệp cuối cùng', // TODO(owner)
     message:
-      'Chúc em một Giáng sinh thật ấm, thật vui, và thật nhiều điều để mong chờ. Cảm ơn em vì đã ở đây, năm nay và những năm sau nữa. Merry Christmas, em yêu.', // TODO(owner)
+      'Chúc em một Giáng sinh thật ấm, thật vui, và thật nhiều điều để mong chờ. Cảm ơn em vì đã ở đây, năm nay và những năm sau nữa. Merry Christmas, Nguyệt của anh.', // TODO(owner)
   },
 ];
 
 export const content: Content = {
-  recipientName: 'Em', // TODO(owner)
+  recipientName: 'Nguyệt',
   cards,
   // Tear directions are fixed per box (plan 02). Gifts are assigned to boxes randomly once (plan 09).
   boxes: [

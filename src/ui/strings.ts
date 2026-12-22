@@ -1,6 +1,6 @@
 /** Every user-visible string (Vietnamese) lives here (plan 00). */
 export const STRINGS = {
-  appTitle: 'Giáng sinh của em',
+  appTitle: 'Giáng sinh của Nguyệt',
 
   // ---- Music (plan 08) ----
   musicButton: 'Nhạc nền',

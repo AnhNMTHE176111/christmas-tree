@@ -68,6 +68,8 @@ test.describe('cards', () => {
     await expectCardShown(page, 4);
     await page.keyboard.press('ArrowRight');
     await expectCardShown(page, 5);
+    // Esc is ignored while the page-flip animation runs; openCard(current) just waits for idle.
+    await xmas(page, (d) => d.openCard(5));
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('card-overlay')).toBeHidden();
   });

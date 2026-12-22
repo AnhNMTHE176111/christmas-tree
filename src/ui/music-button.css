@@ -40,7 +40,7 @@
   box-shadow: 0 0 14px rgba(255, 209, 102, 0.35);
 }
 .music-btn.is-playing .music-btn__icon {
-  animation: music-spin 6s linear infinite;
+  animation: music-sway 2.4s ease-in-out infinite alternate;
 }
 .music-btn__slash {
   opacity: 0;
@@ -56,9 +56,13 @@
 .music-btn.is-muted .music-btn__note {
   opacity: 0.7;
 }
-@keyframes music-spin {
+/* A gentle sway rather than a full spin: an upside-down note reads as a broken glyph. */
+@keyframes music-sway {
+  from {
+    transform: rotate(-14deg);
+  }
   to {
-    transform: rotate(360deg);
+    transform: rotate(14deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -27,7 +27,8 @@ test('start screen paints from static HTML before any JS runs', async ({ page })
   await page.goto('/?debug=1&reset=1');
   const start = page.getByTestId('start-screen');
   await expect(start).toBeVisible();
-  await expect(start.locator('.start-title')).toContainText('Giáng sinh của');
+  // The static markup already carries the recipient's name (no JS needed).
+  await expect(start.locator('.start-title')).toHaveText(`Giáng sinh của ${content.recipientName}`);
   await expect(page.getByTestId('start-button')).toHaveAttribute('aria-disabled', 'true');
   const bg = await start.evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(bg).toContain('gradient'); // never a white screen

@@ -144,3 +144,11 @@ import { createStartScreen } from '@/ui/start-screen';
    (`start`, `loading`, `skipped`, `started`, `toDefault`, `enterScene` phải khai báo trước `extendDebug`, hoặc chuyển khối `extendDebug` xuống sau bước 5.)
 7. Xoá rule `.fallback` và `#start:empty` trong `src/ui/styles/base.css` (không còn dùng); `STRINGS.webglFallback` có thể xoá.
 8. Xoá `test.skip(true, 'wired in integration')` ở `tests/e2e/start.spec.ts` và `tests/e2e/fallback.spec.ts`, chạy `npm run e2e`.
+
+## Ghi chú implement (Opus, 2026-12-22, M5 integration – đã nối vào `main.ts`)
+- Nối đúng snippet ở trên. `AppAudio` thêm `load()` (resolve khi BGM `load` hoặc lỗi, không reject) để loader tính nhóm audio 20 %.
+- **Intro distance**: "distance 12" của plan được thay bằng `rig.getDefaultDistance() × INTRO_DISTANCE_FACTOR (1.45)` (`src/config.ts`). Lý do: khoảng cách mặc định giờ fit theo viewport (≈ 10,3 ở 430×739, ≈ 12,2 ở 430×932), nên 12 gần như không bay. Pitch intro = `PITCH_MAX` (0,35; plan ghi .4 nhưng rig clamp). Tư thế intro được áp lại ở mỗi resize cho tới khi intro chạy, vì `handleResize` của rig clamp distance về `DISTANCE_MAX`.
+- `__xmas.ready` = scene dựng xong + preload xong + 2 frame (màn start có thể còn hiện); `started()` = đã qua màn start; `audio()` = `audio.snapshot()`. `skipStart()` không bao giờ unlock audio.
+- e2e "tap sớm": giữ request ảnh thiệp bằng `page.route` cho tới khi test thấy "Đang chuẩn bị…", `goto(..., { waitUntil: 'commit' })` (ảnh bị giữ sẽ chặn sự kiện `load`). Trên software GL main thread bị chặn ~8 s lúc dựng scene, nên delay cố định không ổn định.
+- `fallback.spec`: skip cả file cho non-Chromium **trước khi** launch, vì cờ `--disable-webgl…` làm WebKit trên Linux CI không launch được.
+- Credit nhạc ở màn start dùng `text-wrap: balance` (trước đó rớt "4.0" xuống dòng riêng).
