@@ -63,3 +63,10 @@ Sau mỗi milestone: chạy `npm run check` (typecheck + lint + unit) và `npm r
 1. Kiểm tra lại plan tương ứng, mục "Rủi ro & phương án dự phòng".
 2. Chọn phương án nhỏ nhất vẫn đạt acceptance criteria.
 3. Ghi lại ở mục "Ghi chú implement" cuối plan đó: vấn đề, phương án chọn, lý do.
+
+## Ghi chú review sau M1–M2 (Fable, 2026-12-22)
+Scene đã đạt dáng tham khảo. Để dành cho **M7 polish**:
+- Mặt đất/sương phía dưới hơi sáng và xanh nhạt, làm mất cảm giác đêm; hạ sáng ground và fog gần camera, thêm bóng ấm dưới gốc.
+- Ngôi sao còn phẳng, thiếu glow ở trạng thái locked; khi unlocked cần halo rõ hơn.
+- Khung hình: cây chiếm gần hết chiều cao. Khi vào M4 phải chỉnh camera mặc định (pitch cao hơn một chút, distance lớn hơn) để thấy đủ 5 hộp quà dưới gốc và chừa chỗ cho progress chip.
+- Tuyết gần camera hơi to; giảm size lớp parallax.
