@@ -14,7 +14,7 @@ import {
 } from '@/scene/landmarks';
 import { faceYaw, LANDMARK_IDS, type LandmarkId } from '@/scene/landmarks/layout';
 import type { LedLetterInfo } from '@/scene/landmarks/led-sign';
-import { LED_FONT_SPEC } from '@/scene/landmarks/led-config';
+import { LED_FONT_SPEC, LED_LINE1 } from '@/scene/landmarks/led-config';
 
 export interface ScreenRect {
   x: number;
@@ -39,6 +39,8 @@ export interface LandmarksDebug {
     fontOk: boolean;
     letters: LedLetterInfo[];
   } | null;
+  /** Screen box (CSS px) of one line of the sign (1 = arched line, 2 = the name), null if hidden. */
+  signLineRect(line: 1 | 2): ScreenRect | null;
   signLevels(): number[];
   setSignTime(t: number | null): void;
 }
@@ -184,6 +186,43 @@ export function attachDebug(deps: DebugDeps): XmasDebug | null {
           (document.fonts?.check(LED_FONT_SPEC, info.text) ?? false),
         letters: info.letters.map((l) => ({ ...l, bbox: [...l.bbox] as LedLetterInfo['bbox'] })),
       };
+    },
+    signLineRect: (line) => {
+      const s = landmarks.sign();
+      const entry = landmarks.debug()[0];
+      if (!s || !entry?.visible) return null;
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const l of s.info().letters) {
+        if (l.line !== line) continue;
+        x0 = Math.min(x0, l.bbox[0]);
+        y0 = Math.min(y0, l.bbox[1]);
+        x1 = Math.max(x1, l.bbox[2]);
+        y1 = Math.max(y1, l.bbox[3]);
+      }
+      if (!Number.isFinite(x0)) return null;
+      // The arch lowers line 1 towards its ends by up to LED_LINE1.sag.
+      if (line === 1) y0 -= LED_LINE1.sag;
+      const slot = landmarks.slotObject('led-sign');
+      app.root.updateMatrixWorld(true);
+      const rect = app.renderer.domElement.getBoundingClientRect();
+      let sx0 = Infinity;
+      let sy0 = Infinity;
+      let sx1 = -Infinity;
+      let sy1 = -Infinity;
+      for (let i = 0; i < 4; i++) {
+        tmp.set(i & 1 ? x1 : x0, i & 2 ? y1 : y0, 0).applyMatrix4(slot.matrixWorld);
+        tmp.project(app.camera);
+        const sx = rect.left + ((tmp.x + 1) / 2) * rect.width;
+        const sy = rect.top + ((1 - tmp.y) / 2) * rect.height;
+        sx0 = Math.min(sx0, sx);
+        sx1 = Math.max(sx1, sx);
+        sy0 = Math.min(sy0, sy);
+        sy1 = Math.max(sy1, sy);
+      }
+      return { x: sx0, y: sy0, width: sx1 - sx0, height: sy1 - sy0 };
     },
     signLevels: () => landmarks.sign()?.levels() ?? [],
     setSignTime: (t) => landmarks.sign()?.setFrozenTime(t),
