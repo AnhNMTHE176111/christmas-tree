@@ -87,12 +87,14 @@ describe('toy placement', () => {
       cam.lookAt(0, 0.2, 0);
       const out = new Vector3();
       const dims = toyDims();
-      const { scale, targetY } = solveToyPlacement(
+      const targetY = toyTargetY(view);
+      const scale = solveToyPlacement(
         cam,
         TOY_FLOAT.fit.distance,
         dims,
         view,
         TOY_FLOAT.fit,
+        targetY,
         out,
       );
       const ndc = out.clone().project(cam);

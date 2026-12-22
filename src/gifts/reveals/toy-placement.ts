@@ -48,9 +48,11 @@ const _dir = new Vector3();
 const _fwd = new Vector3();
 
 /**
- * Where to put the toy so its centre projects to (screen centre X, {@link toyTargetY}) and how big
- * it may be. The toy floats on the vertical plane `distance` in front of the camera: well in front
- * of the opened box (so it never cuts into it, or into the ground, however big it is drawn).
+ * Where to put the toy so its centre projects to (screen centre X, `targetY` — normally
+ * {@link toyTargetY}) with the camera as it is now, and how big it may be. The toy floats on the
+ * vertical plane `distance` in front of the camera: well in front of the opened box (so it never
+ * cuts into it, or into the ground, however big it is drawn). Solved from scratch every frame, so
+ * the toy stays screen-locked while the camera moves.
  */
 export function solveToyPlacement(
   camera: PerspectiveCamera,
@@ -58,8 +60,9 @@ export function solveToyPlacement(
   dims: ToyDims,
   view: ToyViewport,
   fit: ToyFit,
+  targetY: number,
   out: Vector3,
-): { scale: number; targetY: number } {
+): number {
   camera.updateMatrixWorld();
   _ray.origin.setFromMatrixPosition(camera.matrixWorld);
   camera.getWorldDirection(_fwd);
@@ -69,7 +72,6 @@ export function solveToyPlacement(
   _dir.normalize();
   _plane.setFromNormalAndCoplanarPoint(_dir, out.copy(_ray.origin).addScaledVector(_dir, distance));
 
-  const targetY = toyTargetY(view);
   const ndcY = 1 - (2 * targetY) / view.height;
   _ray.direction.set(0, ndcY, 0.5).unproject(camera).sub(_ray.origin).normalize();
   if (!_ray.intersectPlane(_plane, out)) out.copy(_ray.origin).addScaledVector(_fwd, distance);
@@ -81,5 +83,5 @@ export function solveToyPlacement(
   const room = Math.min(targetY - view.top, view.panelTop - targetY);
   const byH = (fit.fillHeight * room) / (ext.h * (1 + fit.bob) * pxPerUnit);
   const byW = (fit.fillWidth * view.width) / 2 / (ext.w * pxPerUnit);
-  return { scale: Math.max(0.01, Math.min(byH, byW)), targetY };
+  return Math.max(0.01, Math.min(byH, byW));
 }

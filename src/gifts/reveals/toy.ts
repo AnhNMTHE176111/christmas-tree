@@ -3,7 +3,7 @@ import { Color, Group, Mesh, MeshPhysicalMaterial, Vector3 } from 'three';
 import { TOY_FLOAT } from '@/config';
 import { STRINGS } from '@/ui/strings';
 import { buildToyGeometry, type ToyDims } from './toy-geometry';
-import { solveToyPlacement, type ToyViewport } from './toy-placement';
+import { solveToyPlacement, toyTargetY, type ToyViewport } from './toy-placement';
 import type { GiftReveal } from './types';
 
 let cached: Mesh | null = null;
@@ -106,8 +106,8 @@ export function createToyReveal(): GiftReveal {
         view.panelTop = panel.hidden ? view.height : panel.offsetTop;
       };
       const anchorScale = new Vector3();
-      const goal = new Vector3();
       const world = new Vector3();
+      let screenY = 0;
       let worldScale = 0;
       let placed = false;
 
@@ -123,19 +123,22 @@ export function createToyReveal(): GiftReveal {
         measure(time);
         anchor.updateWorldMatrix(true, false);
         anchor.getWorldScale(anchorScale);
-        const fit = solveToyPlacement(
+        // Ease only the screen target and the size (they change when the panel shows); the world
+        // position is solved from the current camera every frame, so the toy never lags behind
+        // the camera's fly-in — not even at a few fps, where a world-space ease took seconds.
+        const ease = placed ? 1 - Math.exp(-dt * 7) : 1;
+        placed = true;
+        screenY += (toyTargetY(view) - screenY) * ease;
+        const scale = solveToyPlacement(
           camera,
           TOY_FLOAT.fit.distance,
           dims,
           view,
           TOY_FLOAT.fit,
-          goal,
+          screenY,
+          world,
         );
-        const ease = placed ? 1 - Math.exp(-dt * 7) : 1;
-        placed = true;
-        world.lerp(goal, ease);
-        if (ease === 1) world.copy(goal);
-        worldScale += (fit.scale - worldScale) * ease;
+        worldScale += (scale - worldScale) * ease;
         const bob =
           TOY_FLOAT.fit.bob * dims.halfHeight * worldScale * motion * Math.sin(time * 1.3);
         h.position.copy(world).setY(world.y + bob);
