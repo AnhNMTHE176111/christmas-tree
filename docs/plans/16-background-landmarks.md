@@ -3,7 +3,7 @@
 > **Mục tiêu:** đặt 6 vật thể 3D **cố định** thành một vòng quanh cây thông. Xoay cây tới đâu thì thấy vật thể tới đó. Đây là phông nền: không bấm được, không cản thao tác, không làm tụt fps.
 > **Phụ thuộc:** 04 (scene, fog, bloom), 05 (camera rig), 14 (pattern material tự phát sáng), 11 (debug API, test).
 > **Người viết:** Fable, 2026-12-22. **Người làm:** 6 agent Opus chạy song song, mỗi agent một worktree (§3).
-> **Trạng thái:** chưa implement. Code trong plan này (`kit.ts`, template, harness) đã được chạy thử ngoài repo: `tsc` strict, `eslint`, `prettier`, Vitest và render thật trên Chromium đều qua.
+> **Trạng thái:** đã implement và tích hợp (2026-12-22, xem §17). Code trong plan này (`kit.ts`, template, harness) đã được chạy thử ngoài repo: `tsc` strict, `eslint`, `prettier`, Vitest và render thật trên Chromium đều qua.
 
 Agent builder chỉ cần đọc **§2.2–2.3, §3, §4 và đúng một mục của mình** (§6–§10). Agent track A đọc §1–§5 và §11–§13.
 
@@ -1528,7 +1528,7 @@ export const FPT_HEIGHTS = [3, 4, 5, 6, 7, 7, 7, 6, 5, 4, 4, 4, 4, 2, 6, 6, 6, 6
 | `YELLOW_LIGHT` | `#f6d56a` | tháp thang |
 | `CORNICE` | `#f8dc7c` | gờ mái |
 | `BLUE_GLASS` | `#3d6aa6` | cửa kính cánh trái |
-| `NAVY` | `#2f4a6e` | 5 cửa sổ vuông tầng trên |
+| `NAVY` | `#2f4a6e` | 6 cửa sổ vuông tầng trên |
 | `PORTICO` | `#93d6ea` | tường trong hiên |
 | `DOOR` | `#3a2c28` | cửa, cửa sổ trong hiên |
 | `PILLAR` | `#e9a595` | 4 cột hồng |
@@ -1546,7 +1546,7 @@ export const FPT_HEIGHTS = [3, 4, 5, 6, 7, 7, 7, 6, 5, 4, 4, 4, 4, 2, 6, 6, 6, 6
 2. **Pa-nô xanh** ở góc dưới trái cánh trái: `quad` x ∈ [−3.42, −2.78], y ∈ [0.55, 1.75], z = 0.765, màu `POSTER`, `glow: 0.25`; trên đó 5 vạch trắng ngang mảnh (giả dòng chữ, không viết chữ thật). Bỏ ô cửa sổ bị pa-nô che bằng `skip`.
 3. **Tháp thang:** `box(-1.8, -1.2, 0, 3.4, -1.0, 0.45, YELLOW_LIGHT, { top: LANDMARK_SNOW })` với một cột 5 cửa sổ nhỏ `#5a4a3a` (0.16 × 0.2).
 4. **Khối giữa** (ghép từ 4 hộp để có hiên lõm thật): trái `box(-1.2, 0, 0, 2.6, -1.0, 0.6, YELLOW)`, phải `box(2.4, 2.6, 0, 2.6, -1.0, 0.6, YELLOW)`, trên `box(0, 2.4, 1.62, 2.6, -1.0, 0.6, YELLOW)`, lõi hiên `box(0, 2.4, 0, 1.62, -1.0, 0.25, PORTICO)`. Gờ mái `box(-1.25, 2.65, 2.6, 2.68, -1.0, 0.66, CORNICE, { top: LANDMARK_SNOW })`.
-5. **Năm cửa sổ vuông tầng trên:** `windows({ origin: [-1.1, 1.9, 0.6], cols: 5, rows: 1, cellW: 0.72, cellH: 0.5, winW: 0.34, winH: 0.34, dark: NAVY, lit: ['#ffe9b0'], litRatio: 0.4 })`.
+5. **Sáu cửa sổ vuông tầng trên** (đếm lại theo ảnh khi implement; ban đầu ghi 5): `windows({ origin: [-1.1, 1.9, 0.6], cols: 6, rows: 1, cellW: 0.72, cellH: 0.5, winW: 0.34, winH: 0.34, dark: NAVY, lit: ['#ffe9b0'], litRatio: 0.4 })`.
 6. **Trong hiên** (3 gian × 3 tầng): `windows({ origin: [0.1, 0.1, 0.25], cols: 3, rows: 3, cellW: 0.73, cellH: 0.5, winW: 0.3, winH: 0.36, dark: DOOR, lit: ['#ffe2a8'], litRatio: 0.45 })`.
 7. **Bốn cột hồng** tại x = 0.07, 0.80, 1.60, 2.33: `box(x - 0.07, x + 0.07, 0.08, 1.62, 0.42, 0.6, PILLAR)`; mỗi cột một dải băng dọc xanh `BANNER` ở y ∈ [0.15, 0.55] trên mặt trước.
 8. **Băng rôn ngang:** `text('CHÀO MỪNG', { center: [1.2, 0.7, 0.62], width: 2.3, height: 0.16, color: BANNER_TEXT, bg: BANNER, glow: 0.3 })`.
@@ -1565,7 +1565,7 @@ export const FPT_HEIGHTS = [3, 4, 5, 6, 7, 7, 7, 6, 5, 4, 4, 4, 4, 2, 6, 6, 6, 6
 3. `light-blue recessed entrance, three bays by three floors` – hiên lõm tường xanh nhạt, 3 gian × 3 tầng.
 4. `four salmon pillars` – bốn cột hồng.
 5. `blue banner across the entrance` – băng rôn xanh chữ vàng ngang hiên.
-6. `five dark-blue square windows on the top floor` – năm cửa sổ vuông xanh đậm ở tầng trên cùng của khối giữa.
+6. `six dark-blue square windows on the top floor` – sáu cửa sổ vuông xanh đậm ở tầng trên cùng của khối giữa (ảnh có 6, không phải 5).
 7. `taller left wing with blue glass and a blue poster` – cánh trái cao hơn, cửa kính xanh, pa-nô xanh ở góc dưới.
 8. `red flag on the right` – cờ đỏ bên phải.
 9. `two round trees in front` – hai cây tán tròn trước hiên.
@@ -1767,4 +1767,328 @@ Riêng từng builder: xem "Định nghĩa xong" ở §4.7 và mục unit test r
 
 ## 17. Ghi chú implement
 
-_(Opus ghi vào `docs/plans/16-notes/<track>.md` trong lúc làm song song; điều phối viên gom về đây sau khi gộp.)_
+_Gom từ `docs/plans/16-notes/*.md` sau vòng tích hợp (track A, 2026-12-22). Các file notes riêng đã xoá; nội dung nằm nguyên ở đây._
+
+### 17.1 Track A – khung vòng nền, biển LED, vòng tích hợp (Opus)
+
+**File.** `src/scene/landmarks/{layout,index,led-config,led-dots,led-flicker,led-sign}.ts`; sửa `world.ts`, `main.ts`, `debug-api.ts`, `content.ts`, `types.ts`, `loader.ts` (`loadFont(spec, text?)` để nạp subset tiếng Việt). Test: `tests/unit/{landmark-layout,landmark-kit,led-dots,led-flicker}.spec.ts`, `tests/e2e/landmarks.spec.ts`.
+
+**Registry.** `import.meta.glob` với danh sách 5 file cụ thể (eager): file chưa có thì dùng khối tạm xám, không phải sửa gì khi builder gộp vào. Builder ném lỗi hoặc `SLUG` sai tên file cũng rơi về khối tạm (`console.warn`).
+
+**Biển LED.**
+- Vẽ từng ký tự lên canvas nháp ở vị trí của nó trong cả chuỗi (độ rộng tiền tố, giữ kerning), ghép vào một mặt nạ alpha + chủ sở hữu theo điểm ảnh, rồi lấy mẫu lưới so le (`led-dots.ts`, thuần). Kết quả ≈ 1 490 chấm, 1 draw call (`Points`).
+- Dòng 1 được co theo bề rộng mực (±3.05 m), tên căn giữa khung theo hộp bao mực (cả mũ và dấu nặng của "ệ").
+- Chữ chập chờn: `r` (Merry), `t` (Christmas), `y` (Nguyệt, kiểu nhẹ), seed `0x51a7`, `0x2c4e9`, `0x7d13`. Reduced motion: mọi mức = 1, tim đứng yên.
+- **Lệch plan:** cường độ dòng tên 1.15 → **1.4** (nét script mảnh nên ít chấm, ở 1.15 tên mờ hơn hẳn dòng 1).
+- **Bẫy font:** stylesheet Google Fonts được nạp `media=print` rồi đổi sang `all` khi load; `@font-face` chỉ vào `document.fonts` sau một lần tính lại style, nên `fonts.load()` gọi sớm trả `[]` ngay và biển LED bị vẽ bằng font dự phòng (sans). Sửa: ép `getComputedStyle`, lặp `fonts.load` tới khi có một FontFace "Dancing Script" ở trạng thái `loaded` (tối đa 3 s), nếu không thì dựng tạm rồi dựng lại một lần khi font về (theo dõi ≤ 30 s). `document.fonts.check()` trả `true` cả khi font chưa từng được khai báo, nên debug `fontOk` kiểm thêm trạng thái FontFace.
+
+**Vòng tích hợp: thay đổi sau khi gộp 5 builder** (track A được sửa `kit.ts` ở bước này):
+1. *Biển tên chồng nhau* (FPT với Công đoàn, Riverview với Homestay): hai ô kề nhau đặt biển tên ở cùng một chỗ trên màn hình khi nhìn giữa hai ô. Sửa: kit đặt 16 tam giác biển tên **đầu** buffer, `LandmarkBuild.setLabelVisible(on)` ẩn bằng `drawRange.start`; `index.ts` chỉ hiện biển tên của ô lệch ≤ 24° so với chính diện (và ô đang `isolate`). Không thêm draw call, không đổi shader. `plateX` bị kẹp về ±2.5 (ở 2.75 biển "Tây Hồ Riverview" bị cắt mép phải trên 430 px).
+2. *Ụ tuyết trông như bàn đá phẳng màu nhạt, liền thành một dải*: `mound()` mới 112 tam giác (16 đoạn: mặt trên + gờ bo + vai + chân rộng), bán kính chân lắc nhẹ theo seed (không vượt đường cắm biển tên), màu đêm tối và xanh hơn: mặt `#b4c1e4`, vai `#8a9acb`, chân `#5a6a9e` (`LANDMARK_SNOW` của mái nhà giữ nguyên). `LANDMARK_MOUND_TRIANGLES` 84 → 112; mọi công trình vẫn trong ngân sách.
+3. *Homestay tối*: `ROOM_GLOW` tường cam 0.22 → 0.4 trong `homestay.ts`.
+4. *Nhận ra công trình ở chính diện*: đã duyệt ảnh 430×932 của 6 ô. Cây che phần giữa-thấp như §2.3 dự kiến, nhưng hai cánh và phần trên cao của từng công trình (tháp đôi Thăng Long, mặt bàn cờ + chữ "FPT UNIVERSITY", khối vàng + biển tím Công đoàn, chữ "RIVERVIEW" + hai tháp, căn phòng tường cam) đều lộ rõ; ở ±18° thì thấy gần trọn. Không phóng to, không làm mờ cây (phương án (c) tốn fill-rate và làm cây kém nổi).
+5. Ghi chú của builder cho track A: `box({ glow })` cũng làm tuyết trên mái phát sáng theo (ở mức glow thấp không thấy, giữ nguyên); `text()` bắt đầu kệ ở `shelfX = 16`, chữ rộng hơn ≈ 1 000 px sẽ xuống kệ hai. Một số đặc điểm checklist nằm trong core thay vì `detail` (§4.1 thắng §7/§10): giữ nguyên.
+
+### 17.2 Ghi chú implement – Thăng Long Capital (track B1, plan 16 §6)
+
+> Opus, 2026-12-22. File: `src/scene/landmarks/thang-long-capital.ts`, test `tests/unit/landmark-thang-long-capital.spec.ts`.
+
+#### Số liệu
+
+| Mục | Giá trị |
+|-----|---------|
+| Tam giác (tier high, không biển tên) | **1 332 / 1 900** (core 1 012, detail 320) |
+| Tam giác có biển tên | 1 348 (core 1 028) |
+| Tỉ lệ core | 0.76 (yêu cầu ≥ 0.75) |
+| Draw call | 1; `checkLandmark` rỗng trên cả 3 tier; `__harness.problems = []` |
+| Đỉnh cao nhất | 6.75 m (khối kỹ thuật trên cánh trái tháp A) |
+| Đỉnh có `aGlow > 0` | ≥ 600 (test kiểm) |
+
+#### Góc chụp đã dùng
+
+- App: mặc định harness, 430×739 → `docs/screenshots/landmark-thang-long-capital-app.png`.
+- Low tier: `&tier=low`, 430×739 (chỉ xem, không commit).
+- Đối chiếu ảnh gốc: `&daylight=1&view=photo&az=-12&el=-14&dist=9.5&ty=3.5`, 900×640 → `docs/screenshots/landmark-thang-long-capital-day.png`.
+  Góc gợi ý trong plan (`el=-8&dist=9&ty=3.4`) gần như nhìn thẳng, không có hiệu ứng ngước lên như Street View; khi dò chi tiết đã dùng thêm `el=-22&dist=7.5&ty=3.6`.
+- File `.pair.png` (có ảnh gốc) chỉ nằm trong `test-results/landmarks/`, không commit.
+
+#### Checklist đặc điểm nhận diện (đối chiếu `.pair.png`)
+
+| # | Đặc điểm | Kết quả | Nhận xét |
+|---|----------|---------|----------|
+| 1 | two white towers flanking the centre | ✔ | Tháp A (x −3.35…−1.35) và tháp B (x ≈ 1.1…3.4) đứng ở hai cánh, tháp A to và gần hơn; giữa chỉ có khối đế. |
+| 2 | dark balcony slot down the middle of each tower | ✔ | Khe giữa tối (`SLOT`) có cột cửa sổ + cột ban công; mỗi cánh có thêm dải ban công xám chạy suốt chiều cao như ảnh. |
+| 3 | uneven notched crown | ✔ | Cánh trái 6.05 (+ khối kỹ thuật 6.2), cánh phải 5.8, khe 5.55; tháp B 5.85 / 5.6 / 5.35. |
+| 4 | dark glass podium with white piers | ✔ | Khối đế kính `PODIUM` 3 hàng ô kính, 9 trụ trắng. |
+| 5 | lit shop strip with red and green signs | ✔ | Dải cửa hàng sáng ấm; biển đỏ (quán cà phê) dưới cánh trái, biển đỏ-trên-xanh dưới cánh phải tháp A, biển đỏ nhỏ bên phải. |
+| 6 | right tower set back and rotated | ✔ | `push(2.2, 0, −0.55, −28)`; thấy cả mặt trước có khe và mặt hông (dải ban công + 2 cột cửa sổ). |
+| 7 | street trees and white globe-cluster lamps | ✔ | 5 cây có tuyết trên tán, 2 cột đèn xanh lá với 7 quả cầu trắng sáng; nhìn rõ ở ảnh app. |
+
+#### Chỗ làm khác công thức và lý do
+
+1. **Mặt tiền mỗi cánh tháp** (thay cho lưới 3 × N cửa sổ): ảnh gốc cho thấy mỗi cánh là một dải trắng ngoài cùng có **một** cột cửa sổ, rồi một dải ban công lõm chạy suốt chiều cao, rồi vây trắng sát khe. Lưới 3 cột trông như cao ốc văn phòng nên đã đổi thành `wingFront()`: 1 cột cửa sổ + dải ban công (ô tối trên nền xám `RECESS #8b949d`, khe giữa các tầng đọc thành mép sàn sáng). Rẻ hơn công thức (~84 tam giác/cánh thay vì 126).
+2. **Khe giữa**: 1 cột cửa sổ + 1 cột ban công (`slotFront()`) thay vì 2 cột ban công, đúng như ảnh (giữa có một cột cửa sổ trên tường trắng và một cột ban công).
+3. **Mặt hông tháp B**: dải ban công + 2 cột cửa sổ thay vì lưới 4 cột, theo phần mặt hông thấy trong ảnh.
+4. **Thêm** 2 cột cửa sổ ở mặt hông phải tháp A (mặt +X). Ảnh Street View không thấy mặt này nhưng điện thoại thấy nó khi cây xoay; phối cảnh trên cafeland cho thấy mặt hông có cửa sổ. Cũng giúp tỉ lệ core đạt ≥ 0.75.
+5. **Biển hiệu dời ra cánh**: biển đỏ-xanh từ x ∈ [−1.25, −0.45] sang [−2.05, −1.4]; biển đỏ nhỏ từ [1.6, 2.2] sang [2.3, 2.9]. Lý do: §2.3 – vùng |x| < ~1.7 ở chân bị cây che khi nhìn chính diện; vị trí mới cũng khớp ảnh (biển đỏ-xanh nằm dưới cánh phải tháp A).
+6. **Cột đèn** dời từ x = ±1.55 sang ±2.45 (cùng lý do cây che), quả cầu r 0.055 → 0.07 cho dễ thấy ở cỡ điện thoại.
+7. **Cây**: công thức đặt tán ở z = 1.6–1.7 với r = 0.42 nên đỉnh tán ra ngoài `|z| ≤ 1.95`, và cây ở x = −3.3 ra ngoài `|x| ≤ 3.6` → `checkLandmark` báo lỗi. Đã đặt tại (−3.1, 1.45), (−1.75, 1.5), (0, 1.5), (1.75, 1.5), (3.05, 1.4). **Bug của công thức §6, không phải của kit.**
+8. **Tháp B** dời `push` x từ 2.35 → 2.2 để hai tháp gần nhau hơn một chút như ảnh (góc trong ở x ≈ 1.08, vẫn > 1.0 theo test; góc xa ở x ≈ 3.39).
+
+#### Khác biệt còn lại so với ảnh (chấp nhận)
+
+- Trong ảnh hai tháp gần nhau hơn nhiều; ở đây khoảng hở giữa giữ ≥ 2 m vì cây che vùng giữa (§2.3) và test yêu cầu không có gì cao ở |x| < 1.0.
+- Ảnh chụp ban ngày, mùa hè với cây lá rộng xanh tươi; mô hình là cảnh đêm Giáng sinh, tán cây low-poly có tuyết.
+- Khối đế giữa hai tháp trong ảnh thấp hơn và lùi sau (có lan can kính); ở đây giữ một khối đế liền vì phần giữa bị cây che.
+
+#### Kit
+
+Không thấy bug trong `kit.ts`. Chỉ có lưu ý: `blob` 5 cạnh có đỉnh ở góc 0° (+Z) nên tán cây nhô ra đúng `r` theo +Z; công thức trong plan không tính phần này.
+
+### 17.3 Ghi chú implement – ĐH FPT Hòa Lạc (`fpt-university`, track B2)
+
+> Opus, 2026-12-22. File: `src/scene/landmarks/fpt-university.ts`, `tests/unit/landmark-fpt-university.spec.ts`.
+> Ảnh render: `docs/screenshots/landmark-fpt-university-app.png` (điện thoại 430×739, đêm), `docs/screenshots/landmark-fpt-university-day.png` (daylight, góc giống ảnh gốc).
+
+#### Số liệu
+
+| Mục                                      | Giá trị                                          |
+| ---------------------------------------- | ------------------------------------------------ |
+| Tam giác (tier high/mid), không biển tên | 1 886                                            |
+| Tam giác có biển tên (`'Đại học\nFPT'`)  | 1 902 / ngân sách 2 200                          |
+| Core (tier low), có biển tên             | 1 430 (75 %)                                     |
+| Draw call                                | 1                                                |
+| `checkLandmark`                          | `[]` ở cả 3 tier                                 |
+| Cao nhất tính từ mặt đồi                 | ≈ 2.53 m (7 tầng × 0.31 + cây mái), giới hạn 4.2 |
+| `baseHeight`                             | 2.55 (`LIFT = 2.0`)                              |
+| Seed / `plateX`                          | `0xf97` / `2.75`                                 |
+
+Góc chụp đối chiếu đã dùng: `&daylight=1&view=photo&az=-3&el=10&dist=9.5&ty=3.9` (900×640). Gợi ý của plan (`dist=13, ty=4.0`) để công trình quá nhỏ trong khung; `dist=9.5` cho cỡ gần như ảnh gốc. Ngoài ra đã chụp thêm cận cảnh hai cánh (`dist=6.5`) và hai góc nghiêng `az=±55` để kiểm tra không có lỗ ở hông.
+
+#### Checklist đặc điểm nhận diện (đối chiếu `.pair.png`)
+
+1. ✔ `white checkerboard of solid modules and dark voids, offset every floor` – mô-đun trắng nhô ra 0.14 m xen kẽ ô rỗng lõm, lệch một ô mỗi tầng; đọc rõ cả ở cỡ điện thoại.
+2. ✔ `a small tree in the voids` – mỗi ô rỗng có một bụi cây xanh (2 tam giác) sau lan can ban công; bị bỏ trên tier low (detail) như §7 bước 4.
+3. ✔ `stepped silhouette peaking at seven floors on the left` – dáng 4 → 5 → 6 → 7 (đỉnh, cột 6–11, lệch trái) → 6 → 5 → yên ngựa 4 → 5 → cánh phải 7, khớp đường mái trong ảnh.
+4. ✔ `trees and railings on the roof terraces` – lan can xám dọc mép mọi bậc mái (core) và một cây nhỏ phủ tuyết mỗi hai cột (detail).
+5. ✔ `glass entrance void at ground level` – sảnh kính hai tầng ở cột 8–10 dưới đỉnh, ba cột trắng mảnh, sảnh sáng ấm và mái đỏ bên trong như ảnh.
+6. ✔ `right wing with an exposed zig-zag staircase` – hốc xám lõm ở mép trái khối 7 tầng bên phải, cầu thang trắng hai vế zig-zag từ mái tầng 5 lên mái tầng 7, dầm trắng trên đỉnh; khối phải có tầng 5–7 đua ra ở cột cuối như ảnh.
+7. ✔ `orange FPT UNIVERSITY letters on a red-brick plaza` – chữ cam viền cam đậm đứng rời trên bệ xám, sân gạch là tấm dày 6 cm nên mép đỏ vẫn thấy khi nhìn từ dưới đồi.
+8. ✔ `row of palm trees in front` – 6 cây cọ (thân mảnh, tán 6 lá rủ hai mặt) giữa chữ và toà nhà; nằm trong core nên còn trên tier low.
+
+#### Làm khác công thức §7 và lý do
+
+- **24 cột × 0.30 m thay vì 18 cột × 0.40 m; tầng 0.31 m thay vì 0.44 m.** Ảnh gốc rộng khoảng 30 mô-đun và cao 7 tầng (tỉ lệ ≈ 4.3 : 1), mô-đun gần vuông. Công thức cũ cho tỉ lệ 2.3 : 1 (cao gấp đôi so với ảnh) và chỉ 18 ô mỗi hàng, nên bàn cờ thưa và dáng bậc thang bị dựng đứng. Bản mới rộng 7.2 m, cao 2.17 m (3.3 : 1): vẫn phóng cao một chút để nổi trên cây, mô-đun gần vuông như ảnh. `FPT_HEIGHTS` đo lại từ đường mái trong ảnh: `[4,4,5,5,6,6,7,7,7,7,7,7,6,6,5,5,4,5,5,5,7,7,7,7]`.
+- **Cầu thang không phải "cột 13, thân 2 tầng".** Trong ảnh cầu thang nằm ở hốc lõm phía trên mái tầng 5, ngay bên trái khối 7 tầng, chỉ cao hai tầng. Dựng theo ảnh: `FPT_STAIR_COLUMN = 19`, thân cột vẫn là bàn cờ tới tầng 5, phía trên là hốc xám lõm (`z ≤ -0.22`) với hai vế thang zig-zag. Ảnh cho thấy một vế chéo xuống phải; vế thứ hai quay ngược để đúng mục "zig-zag" của checklist.
+- **Thêm phần đua ra** (`FPT_BOTTOMS`: cột 23 bắt đầu từ tầng 4) vì ảnh thấy rõ các tầng trên của cánh phải nhô quá phần chân.
+- **Sảnh rộng 3 cột** (8–10, tầng 0–1 = 6 ô) thay vì 2 cột (4 ô), theo bề ngang khoảng hở trong ảnh.
+- **Màu:** `VOID #33403b`, `VOID_GLASS #46555c`, `PLANT #4a9152`, `BRICK #bf6f55`, `STAIR_BAY #a7aeb3`. Lấy mẫu từ ảnh: ô rỗng trung bình `#5e6f67`, sân `#bc8b75`. Bảng màu cũ cho ô rỗng gần đen tuyền và sân đỏ quá gắt so với ảnh.
+- **Sân gạch là `box` dày 0.06 m** (không phải `quad` ở y = 0.03): camera điện thoại nằm thấp hơn mặt đồi nên `quad` phẳng không thấy được.
+- **Chữ** rộng 2.3 m, cao 0.4 m, `resolution: 380` (plan: 2.4 × 0.34 @ 400) để chữ to hơn mà tấm canvas vẫn còn chỗ cho biển tên (chữ 874×152 px, biển tên xuống kệ thứ hai ở y = 156, hết ở 242 ≤ 256).
+- **Cây cọ thuộc core, không thuộc `detail`.** §7 bước 10 đặt cọ trong `detail`, nhưng §4.1 yêu cầu mọi đặc điểm trong checklist nằm ngoài `detail`. Chọn theo §4.1 cho cọ (rẻ: 6 × 32 tam giác). Cây trong ô rỗng và cây mái vẫn là `detail` như §7 bước 4 và 6. Trên tier low, mục 4 chỉ còn lan can, còn mục 2 thì mất hẳn. Điều phối viên có thể chọn lại nếu muốn tuân §4.1 tuyệt đối.
+- **Cọ có tán 6 lá rủ hai mặt** thay cho nón ngược (nón ngược nhìn từ dưới giống cái phễu). Thêm 3 cây tán tròn phủ tuyết trước cánh phải (detail) như hàng cây trong ảnh.
+
+#### Unit test (khác §7)
+
+- `FPT_HEIGHTS.length === 24` (không phải 18), `max === 7`, tổng bề ngang 7.2 m. Kiểm thêm: đỉnh 7 tầng nằm bên trái tâm, cánh phải cao 7 tầng, có yên ngựa thấp hơn 6 tầng.
+- Kiểm `fptCells()`: không giao nhau, đúng tính chẵn lẻ, không ô nào trong sảnh, dưới `FPT_BOTTOMS` hay trên `FPT_HEIGHTS`, tổng = Σ(H − B) − ô sảnh.
+- Đỉnh core từng cột lấy theo **tam giác cắt qua đường tâm cột**, không theo đỉnh nằm trong dải x: mô-đun và khối lõi có đỉnh đúng ở biên cột, nên lọc theo dải x sẽ bỏ sót chúng. Bỏ qua cột cầu thang (dầm trên đỉnh cao tới tầng 7).
+
+#### Kit
+
+Không thấy lỗi trong `kit.ts`. Một lưu ý cho track A: `text()` bắt đầu kệ ở `shelfX = 16`, nên chữ rộng hơn khoảng 1 000 px sẽ đẩy biển tên xuống kệ hai. Công trình nào có chữ cao hơn khoảng 166 px sẽ làm biển tên tràn và bị vẽ thành tấm phẳng (kit có `console.warn`).
+
+### 17.4 Ghi chú implement – Track B3: Trường ĐH Công đoàn (`dai-hoc-cong-doan`)
+
+> Opus, 2026-12-22. File: `src/scene/landmarks/dai-hoc-cong-doan.ts`, test `tests/unit/landmark-dai-hoc-cong-doan.spec.ts`.
+
+#### Số liệu
+
+| Mục                                 | Giá trị                                                            |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Tam giác (high/mid), không biển tên | **697** / ngân sách 1 400 (biển tên +16 → 713)                     |
+| Tam giác core (low)                 | **495** (71 % tổng; yêu cầu ≥ 60 %)                                |
+| Draw call                           | 1 (`__harness.drawCalls = 1`)                                      |
+| `checkLandmark`                     | `[]` trên cả 3 tier, có và không có biển tên                       |
+| `baseHeight`                        | 2.05 (LIFT 1.5)                                                    |
+| Điểm cao nhất                       | 6.75 m tính từ mặt đất (gờ mái cánh trái, đúng `LANDMARK_MAX_TOP`) |
+
+#### Ảnh chụp (harness §4.6, dev server cổng 5213)
+
+| Ảnh                                                    | Tham số                                                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------- |
+| `docs/screenshots/landmark-dai-hoc-cong-doan-app.png`  | mặc định, 430×739 (góc nhìn điện thoại)                           |
+| `docs/screenshots/landmark-dai-hoc-cong-doan-low.png`  | `&tier=low`, 430×739                                              |
+| `docs/screenshots/landmark-dai-hoc-cong-doan-day.png`  | `&daylight=1&view=photo&az=14&el=-4&dist=9&ty=4.3`, 900×640       |
+| `docs/screenshots/landmark-dai-hoc-cong-doan-side.png` | `&view=photo&az=55&el=8&dist=11&ty=3.5`, 900×640 (đêm, nhìn chéo) |
+
+Ảnh ghép `.pair.png` chỉ nằm trong `test-results/landmarks/` (không commit). Góc gợi ý của plan (`az=12&el=2&dist=10&ty=4.0`) nhìn hơi cao và xa; `el=-4, dist=9, ty=4.3` gần với ảnh gốc (chụp từ sân, ngước lên) hơn.
+
+#### Checklist đặc điểm nhận diện (đối chiếu `.pair.png`)
+
+1. ✔ `yellow walls` – cả 4 khối tường vàng `#f2c84b`/`#f6d56a`; ban đêm vẫn ra màu vàng mù tạt nhờ `WALL_GLOW` (xem độ lệch 4).
+2. ✔ `purple roof letters TRƯỜNG ĐẠI HỌC CÔNG ĐOÀN with diacritics` – chữ tím đặt trên khung đen trên mái khối giữa, đủ dấu (Ư, Ờ, Đ, Ạ, Ọ, Ô, À), đọc được ở cỡ 430 px.
+3. ✔ `light-blue recessed entrance, three bays by three floors` – hiên lõm thật 0.4 m, tường xanh nhạt, 3 gian × 3 tầng (cửa đi, cửa sổ sau băng rôn, cửa sổ có lan can), có trần hiên.
+4. ✔ `four salmon pillars` – 4 cột hồng `#e9a595` đứng ở mặt tiền, mỗi cột một dải băng dọc xanh như ảnh.
+5. ✔ `blue banner across the entrance` – băng rôn xanh "CHÀO MỪNG" chữ vàng ngang hiên, hai logo tròn (trắng/vàng) ở hai đầu như ảnh.
+6. ✔ `six dark-blue square windows on the top floor` – 6 cửa sổ vuông xanh đậm ở tầng trên khối giữa (2/6 sáng ban đêm). Ảnh gốc có **6** cửa sổ, plan ghi 5 (độ lệch 1).
+7. ✔ `taller left wing with blue glass and a blue poster` – cánh trái cao 4.7 m so với 2.78 m của khối giữa, cửa kính xanh 3 × 6 với gờ ban công và vách đứng (ô cửa sâu như ảnh), pa-nô xanh có 5 vạch trắng ở góc dưới trái; tầng trệt có cửa chớp trắng và bảng tuyển sinh.
+8. ✔ `red flag on the right` – cột cờ cao bên phải, cờ đỏ sao vàng vẽ hai mặt; thêm 3 cờ đuôi nheo đỏ dọc lối đi (detail).
+9. ✔ `two round trees in front` – hai cây tán tròn (một khối lớn + hai khối nhỏ hai bên, phủ tuyết) ở chỗ giao cánh trái/khối giữa và trước góc phải hiên, đúng vị trí trong ảnh. Nằm trong `detail` theo plan.
+
+#### Chỗ làm khác công thức §8 và lý do
+
+1. **6 cửa sổ tầng trên, không phải 5.** Đếm lại trên ảnh gốc (crop phóng to): 6 ô. Chuỗi `SIGNATURE[5]` đổi thành `'six dark-blue square windows on the top floor'`. Điều phối viên nên sửa dòng 6 của checklist §8 cho khớp.
+2. **Tỉ lệ theo ảnh, không theo công thức.** Đo trên ảnh: khối giữa rộng/cao ≈ 1.28, hiên chiếm ≈ 54 % bề ngang, phần vàng bên trái hiên hẹp hơn bên phải. Nên:
+   - khối giữa `x ∈ [-0.75, 2.75]`, cao 2.7 (plan: `[-1.2, 2.6]`, cao 2.6);
+   - hiên `x ∈ [0, 1.95]`, cao 1.57 (plan: `[0, 2.4]`, 1.62); `PILLAR_XS = [0.075, 0.675, 1.275, 1.875]` (vẫn trong `[0, 2.4]` như test yêu cầu);
+   - cánh trái `x ∈ [-3.55, -1.35]` (rộng hơn plan để bù phần khối giữa bị thu hẹp), cao 4.6 + gờ 0.1;
+   - tháp thang `x ∈ [-1.35, -0.75]`, cao 3.9 (plan 3.4): trong ảnh tháp thang cao ≈ 1.42 lần khối giữa;
+   - thêm một **khối lùi** `x ∈ [-0.75, 0.15]`, `z ∈ [-1, -0.3]`, cao 3.62, có 3 cửa sổ nhỏ: đó là mảng tường vàng trơn có cửa sổ nhỏ nhô lên sau dòng chữ mái trong ảnh. Thay cho "cửa sổ mặt hông cánh trái phía trên tháp thang" của plan (mặt hông đó bị tháp thang cao 3.9 che gần hết);
+   - cánh phải `x ∈ [2.75, 3.55]`, cao 1.75 (plan 1.5).
+     Hệ quả: hiên lệch trái hơn plan nên ở chính diện cây thông che nhiều hơn; vẫn thấy cột phải, băng rôn phần phải, chữ mái và hai cánh. Xoay lệch 10°–40° là thấy trọn hiên.
+3. **Chữ mái to hơn:** `width 3.4, height 0.42`, tâm `x = 1.05`, `y = 3.06` (từ mặt ụ), `weight 800` + `stroke` cùng màu cho nét dày như chữ thật (font tải chỉ có 400/600 nên stroke mới là thứ làm dày nét). Plan: `3.4 × 0.3`. Chữ mái được vẽ **trước** băng rôn để chiếm riêng một kệ của canvas 1024×256 (kệ 1: chữ mái 1013×125 px; kệ 2: băng rôn + biển tên, cao tối đa 86 px → tổng 231/256 px, không tràn).
+4. **`WALL_GLOW = 0.14`** trên tường vàng và gờ mái: với đèn bán cầu xanh của scene, vàng `#f2c84b` ban đêm ra màu ô-liu nâu, mất đặc điểm số 1. Glow nhẹ như đèn pha chiếu mặt tiền làm tường đọc ra vàng ấm. Nếu track A cân sáng chung thấy chói thì giảm hằng này, không ảnh hưởng gì khác.
+5. **Cửa sổ sáng tầng trên `litRatio 0.25`** (plan 0.4) để đa số vẫn là ô xanh đậm (đặc điểm 6).
+6. **Băng rôn** giữ chữ "CHÀO MỪNG" của plan (ảnh thật có 2 dòng chữ nhỏ, ở cỡ điện thoại không đọc được; chữ to đọc ra "băng rôn chào mừng" rõ hơn).
+7. **Cây:** mỗi cây = thân + 1 blob 7 cạnh + 2 blob 5 cạnh hai bên (tán tròn, xum xuê như ảnh), bán kính 0.58 / 0.54. Cây phải đặt ở `x = 2.62` (ảnh ≈ 2.4) để không che cột hồng cuối cùng.
+8. **Chi tiết thêm** (ngoài plan, trong core): gờ ngang ở mép trần hiên; 3 ô cửa tối cao hai bên hiên; cửa chớp trắng + bảng tuyển sinh tầng trệt cánh trái; gờ ban công và vách đứng cánh trái; cửa sổ + mái hiên xanh lá + cửa tầng trệt cánh phải. Trong `detail`: cờ đuôi nheo, cột đèn cầu.
+
+#### Test riêng (`tests/unit/landmark-dai-hoc-cong-doan.spec.ts`)
+
+Template §4.5 + `baseHeight ≈ 2.05`; cánh trái (đỉnh core có `x < -1.8`) cao hơn thân khối giữa (đỉnh core có `0.3 < x < 2.4` và `z < 0.3`, tức bỏ chữ mái và khung đỡ đứng ở `z ≥ 0.38`) ít nhất 1.5 m (thực tế 1.92 m); `PILLAR_XS` dài 4, tăng dần, trong `[0, 2.4]`; `ROOF_TEXT` đúng chuỗi và đã NFC; `SIGNATURE` có 9 dòng.
+
+`npm run check` xanh (20 file, 219 test). `npx tsc --noEmit`, `eslint`, `prettier --check` trên 2 file của track sạch.
+
+#### Kit
+
+Không thấy bug. Hai lưu ý cho track A:
+
+- `box(..., { glow })` áp glow cho cả mặt `top` (tuyết trên mái cũng phát sáng nhẹ theo). Ở 0.14 không thấy khác biệt; nếu cần tách thì kit có thể thêm `topGlow`.
+- Kệ đầu tiên của canvas bắt đầu ở `shelfX = 16` (chừa ô trắng 12 px), nên một chữ rộng > 1004 px gọi đầu tiên sẽ xuống kệ `y = 16` thay vì `y = 0`. Không gây lỗi, chỉ phí 16 px chiều cao.
+
+### 17.5 Ghi chú implement – Tây Hồ River View (`tay-ho-riverview`, track C1)
+
+> Opus, 2026-12-22. File: `src/scene/landmarks/tay-ho-riverview.ts`, test: `tests/unit/landmark-tay-ho-riverview.spec.ts`.
+
+#### Số liệu
+
+| Mục                                   | Giá trị                                             |
+| ------------------------------------- | --------------------------------------------------- |
+| Tam giác (tier high/mid, có biển tên) | **1 830 / 1 900**                                   |
+| Tam giác core (tier low)              | 1 746 (95 %)                                        |
+| Không có biển tên                     | 1 814                                               |
+| Draw call                             | 1 (`__harness.drawCalls = 1`)                       |
+| `checkLandmark`                       | `[]` trên cả 3 tier                                 |
+| Đỉnh có `aGlow > 0`                   | 1 098 (yêu cầu ≥ 400)                               |
+| Điểm cao nhất                         | 6.73 m tính từ mặt đất (đỉnh chữ RIVERVIEW), ≤ 6.75 |
+
+#### Góc chụp đã dùng (harness §4.6, cổng 5214)
+
+- App: `node landmark-shot.mjs tay-ho-riverview …-app.png "" 430 739 5214`
+- Low: `"&tier=low"` 430×739
+- Đối chiếu ảnh: `"&daylight=1&view=photo&az=-32&el=-12&dist=12&ty=3.3"` 900×1200. Góc gợi ý của plan (`az=-28&el=-8&dist=10&ty=3.6`) cắt mất đỉnh tháp ở khung 900×640, nên lùi camera và hạ thấp hơn cho giống góc chụp từ dưới đường của ảnh gốc.
+- Thêm hai góc kiểm tra ban đêm `view=photo&az=±60&el=10&dist=16&ty=3` (ứng với lúc vòng xoay công trình ra hai bên cây).
+
+#### Checklist đặc điểm nhận diện (đối chiếu `…-day.pair.png`)
+
+| #   | Đặc điểm                                          | Kết quả | Nhận xét                                                                                                                                      |
+| --- | ------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | rounded half-cylinder end on the left             | ✔       | Nửa trụ 8 mặt bên trái, vươn tới x = −3.4; ở góc ảnh gốc đọc rõ là đầu tròn, ở góc app vẫn thấy cửa sổ bị nén dần về mép trái.                |
+| 2   | cream and tan horizontal bands wrapping the curve | ✔       | 18 băng nâu nhạt ôm quanh đầu cong, cửa sổ nằm giữa các băng kem đúng như ảnh.                                                                |
+| 3   | brown lower floors with grey panels               | ✔       | Đế nâu cao 1.35 m (≈ 20 % chiều cao như ảnh) chạy liền từ đầu cong sang hết khối đế phải, panel xám 4 hàng, vài ô sáng.                       |
+| 4   | dark-brown vertical fins on the flat facade       | ✔       | Nẹp sẫm ở chỗ nối đầu cong, mỗi 2 cột cửa sổ, và ở mép phải; nẹp giữa dày hơn như trong ảnh.                                                  |
+| 5   | second slab tower behind on the right             | ✔       | Toà sau thấp hơn một chút (5.45 so với 5.8), lùi sau 1.3 m, nối với tháp chính bằng dải lõm nâu, có 2 sọc đứng nâu sẫm và một sọc ở mép trái. |
+| 6   | red RIVERVIEW sign on the roof of the curved end  | ✔       | Chữ đỏ tự phát sáng (`glow 0.9`) trên mái đầu cong, xoay −15° theo hướng đầu cong như ảnh; đọc được ở ảnh app 430×739.                        |
+| 7   | flat roofs with parapet blocks                    | ✔       | Mái bằng phủ tuyết, tum mái trên cả hai toà.                                                                                                  |
+
+Ba vòng chỉnh chính (mỗi vòng đều chụp lại và so cặp ảnh):
+
+1. Dựng đúng công thức §9 → nhận ra khe hở lớn giữa tháp chính (mép −0.5) và toà sau (từ 1.0): ảnh gốc không có khe này, hai toà đứng sát nhau.
+2. Kéo thân phẳng tới x = 0 (8 cột cửa sổ), toà sau 0.35…3.15 sát bên, thêm dải lõm `JOINT`; đế nâu cao bằng đế đầu cong; sọc toà sau đổi sang nâu sẫm.
+3. Thu hẹp toà sau (0.35…2.85, 7 cột) và khối đế (tới 3.0) cho dáng mảnh và cao hơn như ảnh; nẹp giữa dày hơn.
+4. Kiểm tra góc ±60° ban đêm: tường hồi bên phải trống trơn → thêm cửa sổ ở hồi tháp chính, hồi toà sau và panel xám ở hông khối đế.
+
+#### Chỗ làm khác công thức §9 (và lý do)
+
+- **Thân phẳng tới x = 0** thay vì −0.5, 8 cột cửa sổ `cellW 0.3`, cửa sổ cao 0.12 (ảnh có cửa ban công cao hơn cửa đầu cong). Lý do: ảnh gốc không có khe giữa hai toà.
+- **Nẹp đứng** ở x = −2.43 (chỗ nối), −1.82, −1.22 (dày), −0.62, và mép phải −0.035; rộng 0.06–0.10. Công thức gốc chỉ có 3 nẹp 0.05.
+- **Khối đế** cao `1.35` (bằng đế đầu cong) thay vì `1.0`, chạy 0…3.0; panel 6 × 4. Ảnh cho thấy đế 5 tầng liền một dải.
+- **Toà sau** `x 0.35…2.85`, `y 1.35…5.45`, mặt trước z = −0.25; 7 × 15 cửa sổ; sọc dọc màu `#6e4a33` (sẫm hơn `#b98f62` của plan, vì trong ảnh là khe lõm nâu sẫm); thêm dải lõm `JOINT #9a7552` nối hai toà.
+- **Biển RIVERVIEW**: `push(-2.55, 5.8, 0.75, -15)`, rộng 1.4 (plan: `push(-2.6, 5.8, 0.55, 12)`, rộng 1.5). Lý do: (a) yaw âm để biển quay theo đầu cong như ảnh; (b) z = 0.75 để mép mái không che chân chữ khi nhìn từ camera app (camera thấp hơn mái); (c) với vị trí của plan, đầu trái tấm chữ ra ngoài đường tròn `R + 0.05` mà unit test §9 yêu cầu.
+- **Thêm** cửa sổ ở hồi phải tháp chính (3 × 18), hồi phải toà sau (3 × 15), panel ở hông khối đế (4 × 4) để góc nhìn ±60° không lộ tường trống.
+- Unit test riêng theo §9 đều có: đỉnh core `x < −3.3`; mọi đỉnh core cao > 1 m với `x < −2.45` nằm trong đường tròn `R + 0.05`; điểm cao nhất ở `x < 0` và ≥ 6.5 m; toà sau có đỉnh `x > 1, z < −0.3, y > 5.5`; ≥ 400 đỉnh phát sáng.
+
+#### Vấn đề với kit
+
+Không gặp bug. Ghi nhận nhỏ: `landmark-shot.mjs` cần đường dẫn ảnh gốc tuyệt đối khi chạy trong worktree, vì `assets/inbox/` nằm trong `.gitignore` nên không có trong worktree.
+
+### 17.6 Ghi chú implement – Căn phòng homestay (`homestay`, track C2, plan 16 §10)
+
+Người làm: Opus, 2026-12-22. File: `src/scene/landmarks/homestay.ts`, `tests/unit/landmark-homestay.spec.ts`.
+
+#### Số liệu
+
+| Mục | Giá trị |
+|-----|---------|
+| Tam giác (tier high/mid, không biển tên) | **800** / ngân sách 1 200 |
+| Tam giác có biển tên | 816 |
+| Core (tier low) | 743 (≈ 93 %, yêu cầu ≥ 70 %) |
+| Draw call | 1 |
+| `checkLandmark` | `[]` trên cả 3 tier |
+| `baseHeight` | 2.95 (LIFT 2.4) |
+| Đỉnh cao nhất | 2.95 + 2.7 = 5.65 m (mũ tuyết trên tường) |
+
+#### Góc chụp đã dùng (harness §4.6, cổng 5215)
+
+- App: mặc định của harness (430×739, camera cách 18.8 m) → `docs/screenshots/landmark-homestay-app.png`.
+- Low tier: `&tier=low`.
+- So ảnh: `&daylight=1&view=photo&az=0&el=6&dist=8&ty=4.3` (900×640) → `docs/screenshots/landmark-homestay-day.png`. Góc gợi ý của plan dùng được luôn, không phải chỉnh.
+- Kiểm thêm: góc ban đêm `&view=photo&az=0&el=6&dist=8&ty=4.3`, và hai góc lệch `az=±35` (khi vòng nền xoay, vật thể được nhìn xiên).
+
+Đã lặp 4 vòng dựng → chụp → so ảnh. Vòng 1: mảng tường ngoài tối 2.7 m bên trái che hốc tắm, sàn vô hình từ góc điện thoại, giường nhỏ và bị khăn che kín mặt trước. Vòng 2: mở mặt trước hốc tắm, thêm tấm sàn dày, giường to hơn. Vòng 3: khăn len thành một dải liền, bình hoa thành dáng bình, dời đèn phải. Vòng 4: chụm bó cỏ lau sang trái để đèn tường phải không bị che khi nhìn từ điện thoại.
+
+#### Checklist đặc điểm nhận diện (đối chiếu `homestay-day.pair.png` và `homestay-app.png`)
+
+1. ✔ `burnt-orange walls`: mặt trong hai tường `#b5532e`, tự phát sáng nhẹ (`glow 0.22`) nên ban đêm vẫn ra cam ấm. Màu ban ngày khớp ảnh.
+2. ✔ `dark ceiling cove with a warm LED strip`: gờ tối, trên gờ là dải LED vàng ấm, trên cùng là mép trần có mặt dưới phát sáng. Từ điện thoại nhìn thấy rõ như một dải sáng chạy dọc đỉnh hai tường.
+3. ✔ `white bed with an orange knit throw`: giường trắng to, bệ đen; khăn len cam vắt chéo, rủ xuống hông trái và nửa phải cuối giường, có 3 gân đan.
+4. ✔ `white pillows and patterned cushions`: hai gối trắng vát mép, hai gối tựa kem có mảng cam, đen và sọc xanh xám như ảnh.
+5. ✔ `black headboard with a ledge`: tấm đầu giường đen chạy hết tường, kệ trên đầu, hai tủ đầu giường treo có đèn hắt dưới gầm.
+6. ✔ `two round wall sconces`: đĩa tối, quầng sáng vàng, vũng sáng cam trên tường. Đèn trái nhỏ hơn và thấp hơn, đèn phải to hơn, giống ảnh.
+7. ✔ `abstract art above the bed`: khung đen, nền kem, các mảng đen và cam đất (góc phần tư, thanh dọc, nửa tròn, chấm). Tranh lệch trái tâm giường như ảnh.
+8. ✔ `black arched doorway on the left wall`: vòm 8 đoạn, viền đen nổi và má vòm đen. Máy lạnh treo ngay góc trên vòm như ảnh.
+9. ✔ `glowing glass-block window and white bathtub behind the arch`: lưới gạch kính 7×5 phát sáng, có thanh khung đen và ô kính mờ phía trên. Bồn tắm trắng nằm sát tường kính. Thấy được qua vòm và qua mặt cắt phía trước hốc.
+10. ✔ `pampas grass in a white vase`: bình xanh trắng có eo, 7 cọng cỏ lau với bông màu be, ở phía trước bên phải phòng.
+11. ✔ `charcoal floor`: tấm sàn xám than dày 0.08. Từ góc điện thoại thấy được mép sàn, từ góc cao thấy cả mặt sàn.
+
+#### Chỗ làm khác công thức §10 và lý do
+
+1. **Sàn là tấm dày 0.08 m**, không phải mặt phẳng ở y = 0.02. Camera điện thoại đặt gần ngang mặt đồi (2.88 m so với 2.95 m), nên mặt sàn phẳng gần như không thấy. Mép sàn màu xám than làm sàn hiện ra và trông đúng kiểu sa bàn. Nội thất dựng trong khung con nâng thêm 0.08 m.
+2. **Đường vát sàn** đổi từ `(3.6, 1.5)–(2.04, 2.6)` thành `(3.6, 1.8)–(2.4, 2.6)` để giường dài 2.15 m vẫn nằm trên sàn. Cả 5 đỉnh sàn vẫn thoả `insideLandmarkPad` (unit test có kiểm).
+3. **Cửa vòm dời ra phía trước**: `w ∈ [1.2, 2.4]` thay vì `[0.75, 1.95]`. Đỉnh vòm ở 2.08 (chân vòm cao 1.48). Ảnh cho thấy vòm nằm ở đầu gần người xem của tường trái. Dời ra trước cũng giúp nhìn thẳng thấy được tường gạch kính qua vòm.
+4. **Hốc tắm nông hơn và mở mặt trước**:
+   - Kích thước: sâu 0.8 (`u ∈ [-0.8, 0]`, plan là 1.1), rộng `w ∈ [0.45, 2.5]`. Nếu sâu 1.1 thì góc sau của hốc vượt `z = -1.95`. Khi nhìn thẳng, tầm nhìn qua vòm cũng sẽ rơi vào tường bên chứ không vào tường kính.
+   - Mặt trước: tường bên phía người xem chỉ cao 0.62 m, thành một lan can thấp có mũ tuyết, cắt kiểu nhà búp bê giống phòng ngủ. Làm vậy vì một mảng tường ngoài tối cao 2.7 m chắn mất hốc tắm.
+   - Gạch kính: lưới 7×5, cộng thêm khung đen và ô kính mờ phía trên như ảnh.
+5. **Khe trần**:
+   - Thứ tự từ dưới lên khớp ảnh: tường cam → gờ tối (y 2.30–2.45, nhô 0.08) → dải LED trên tường (y 2.45–2.62, `glow 1.4`) → mép trần sâu 0.42 m. Mép trần có mặt dưới phát sáng (`glow 1.1`), cạnh tối, mặt trên phủ tuyết.
+   - Plan đặt dải LED dưới khối trần. Ảnh cho thấy ánh sáng nằm *trên* gờ tối, trên trần.
+   - `WALL_WASH` dùng làm vũng sáng quanh đèn tường thay cho dải tường hắt sáng.
+6. **Vị trí nội thất đo lại theo ảnh**, ước lượng phối cảnh với góc phòng ở giữa ảnh:
+   - giường `u ∈ [0.9, 2.9]`, đuôi giường ở `w = 2.25`;
+   - đèn tường `u = 0.48` và `u = 3.05`;
+   - tranh `u ∈ [1.1, 1.7]`, lệch trái tâm giường;
+   - đầu giường đen chạy hết tường (ảnh: từ góc phòng tới trụ bên phải), không phải 0.7–3.6;
+   - thêm hai tủ đầu giường treo có đèn hắt dưới gầm.
+7. **Bình và cỏ lau nằm trong core, không trong `detail`**. §10 mục 11 xếp chúng vào `detail`, nhưng §4.1 yêu cầu mọi đặc điểm có trong checklist phải nằm ngoài `detail`, và cỏ lau là mục 10 của checklist. Ở đây theo §4.1.
+   - Cỏ lau vẽ trong khung yaw 0 để các bản lá luôn quay về phía cây và camera.
+   - Bình dời tới `(u, w) = (3.35, 1.72)`, bó cỏ chụm sang trái để không che đèn tường phải khi nhìn từ điện thoại.
+   - Chi tiết bỏ trên tier low: máy lạnh, đèn lông vũ, khung ảnh, tượng chim, cuốn sách "HOMES".
+8. **Tự phát sáng thêm cho nội thất**: tường trong `0.22`, chăn và gối `0.35`, bồn tắm `0.25`. Nhờ vậy ban đêm phòng trông như đang bật đèn, ấm cúng. Không làm tối màu nào.
+9. **Export thêm**: ngoài 4 export bắt buộc còn có `ROOM`, theo yêu cầu của §10. `ROOM` gồm `x`, `z`, `yaw`, `back`, `left`, `height` và đa giác `floor`. Có thêm hàm thuần `roomToLocal(u, w)` để unit test kiểm 5 đỉnh sàn. Registry của track A chỉ đọc 4 export chuẩn nên các export thêm không ảnh hưởng.
+
+#### Vấn đề về kit (không sửa kit)
+
+- Không thấy bug.
+- Lưu ý cho track A và các builder khác: `aGlow` là `Float32Array`, nên glow 1.4 đọc lại thành 1.3999999. Test kiểu `g >= 1.4` sẽ trượt. Spec của homestay so với ngưỡng có dung sai (`> 1.399`, `> 1.599`).
