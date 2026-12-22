@@ -21,3 +21,26 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
 }
+
+:root {
+  /* Derived tokens (plan 03) */
+  --glass-blur: 14px;
+  --glass-border: rgba(255, 209, 102, 0.28);
+  --ink-soft: rgba(43, 29, 20, 0.72);
+  --shadow-warm: 0 18px 50px rgba(224, 166, 42, 0.28), 0 6px 18px rgba(7, 11, 31, 0.45);
+  --backdrop: rgba(7, 11, 31, 0.38);
+  --touch: 44px;
+  --radius-panel: 20px;
+  --radius-photo: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+}
+
+:root {
+  /* Paper tones for the card overlay */
+  --paper: #ffffff;
+  --cream-light: #fffaf0;
+  --cream-shade: #efe3cc;
+  --cream-shine: #fbf3e3;
+  --gold-pale: #ffe6a8;
+}

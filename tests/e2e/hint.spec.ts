@@ -1,0 +1,26 @@
+import { expect, test } from '@playwright/test';
+import { boot, drag, skipIfNoWebGL, trackErrors, waitReady, xmas } from './helpers';
+
+test('first-visit drag hint shows once, a drag dismisses it, and it never returns', async ({
+  page,
+}, testInfo) => {
+  const errors = trackErrors(page);
+  // Normal speed so the hint stays up long enough to interact with it.
+  const ready = await boot(page, { skipStart: false });
+  await skipIfNoWebGL(page, testInfo, ready);
+
+  const hint = page.getByTestId('drag-hint');
+  await expect(hint).toHaveText('Kéo để xoay cây');
+  await expect(hint).toHaveClass(/is-visible/, { timeout: 5000 });
+  expect((await xmas(page, (d) => d.state())).seenHint).toBe(false);
+
+  const box = (await page.locator('#scene').boundingBox())!;
+  await drag(page, { x: box.width * 0.3, y: box.height * 0.5 }, 120);
+  await expect(hint).not.toHaveClass(/is-visible/);
+  await expect.poll(() => xmas(page, (d) => d.state().seenHint)).toBe(true);
+
+  await page.reload();
+  expect(await waitReady(page)).toBe(true);
+  await expect(page.getByTestId('drag-hint')).toHaveCount(0);
+  expect(errors, errors.join('\n')).toEqual([]);
+});

@@ -113,3 +113,11 @@ Thêm hàm `validateContent(c: Content): string[]` trả về danh sách lỗi (
 - [ ] 10 ảnh thiệp + 4 ảnh quà đã tối ưu trong `public/images`, mỗi file ≤ 200 KB.
 - [ ] `public/audio/bgm.mp3` ≤ 2 MB hoặc fallback synth hoạt động, credit hiển thị.
 - [ ] Mọi placeholder có comment `// TODO(owner)`.
+
+## Ghi chú implement (Opus, 2026-12-22, M3)
+- `src/types.ts` + `src/content.ts` đúng schema; mọi placeholder có `// TODO(owner)`. Đường dẫn ảnh viết dạng `'/images/cards/01.webp'` nhưng **luôn** đi qua `assetUrl(path)` (`src/config.ts`, dựa trên `import.meta.env.BASE_URL`) — plan 12 không cần sửa gì thêm.
+- `content.ts` export thêm `CARD_COUNT`, `TOP_CARD_ID`, `BOX_COUNT`, `GIFT_KINDS`, `cardById()`. Ảnh "after" của jumpscare nằm ở `gifts[jumpscare].extra.after`.
+- `validateContent()` kiểm thêm: layout hợp lệ, hướng xé hợp lệ, màu hộp rỗng, `music.volume ∈ [0,1]`. Gọi lúc boot ở dev (`console.warn` nếu có lỗi).
+- `scripts/fetch-placeholders.mjs`: tải 10 ảnh thiệp (seed `xmas-card-01..10`, 900×1200 cho `side`, 1200×900 cho `stack`) + `jumpscare-after` (seed `kitten`), `jungkook`, `chicken-feet` từ Lorem Picsum; mất mạng thì tự sinh ảnh gradient bằng sharp. `jumpscare` luôn tự vẽ (SVG → sharp: nền đen, 2 mắt đỏ, răng). Bỏ qua file đã có, `--force` để tải lại.
+- `optimize-images.mjs`: giữ nguyên WebP đã đạt (≤ 1024 px, ≤ 200 KB) để tránh nén chồng; nếu > 200 KB thì hạ quality từng bước 6 (tối thiểu 50). Hiện mọi file ≤ 200 KB (lớn nhất 191 KB).
+- Nhạc: `music.src = '/audio/bgm.mp3'` + credit tạm, chưa có file — để M5 (plan 08) xử lý.

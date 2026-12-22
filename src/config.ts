@@ -206,6 +206,8 @@ export const CARD_STRING_RISE = 0.18;
 export const CARD_STRING_OPACITY = 0.6;
 /** Card face brightness multiplier: keeps cream under the bloom threshold so text stays crisp. */
 export const CARD_FACE_BRIGHTNESS = 0.82;
+/** Far-side cards blend toward the dark canopy colour, keeping this much of their own colour. */
+export const CARD_HIDDEN_SHADE = 0.04;
 /** Canvas cell per card in the texture atlas (≈ card aspect 0.34:0.44). */
 export const CARD_TEXTURE_CELL = { w: 396, h: 512 };
 export const CARD_TEXTURE_ANISOTROPY = 4;
@@ -217,6 +219,8 @@ export const PICK_OCCLUDER_RADIUS = 0.5;
 
 // Card open / close choreography (plan 06)
 export const CARD_FOCUS_DISTANCE = 1.6;
+/** Look slightly below the card so it sits in the upper half, above the overlay panel. */
+export const CARD_FOCUS_LOOK_BELOW = 0.24;
 export const CARD_FLY_S = 0.9;
 export const CARD_SWITCH_FLY_S = 0.6;
 export const CARD_OPEN_SCALE = 1.35;
@@ -233,6 +237,8 @@ export const STAR_FOCUS = { yOffset: 0.2, distance: 5.5, duration: 1.2 };
 export const STAR_UNLOCK_RETURN_S = 2;
 /** Tapping the unlocked star: fly close to the top, star "blooms". */
 export const TOP_FOCUS_DISTANCE = 3.2;
+/** Aim this far below the star so it stays visible above the (tall) card-10 panel. */
+export const TOP_FOCUS_LOOK_BELOW = 0.7;
 export const STAR_BLOOM_SCALE = 1.6;
 export const STAR_BURST_PARTICLES = 200;
 export const STAR_BURST_S = 1.4;

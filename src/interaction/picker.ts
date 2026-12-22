@@ -89,6 +89,8 @@ export class Picker {
     this.hits.length = 0;
     this.raycaster.intersectObject(this.world, true, this.hits);
     for (const hit of this.hits) {
+      // Invisible occluders (e.g. the canopy core) block everything behind them.
+      if (hit.object.userData.pickOccluder) return null;
       const root = findPickRoot(hit.object);
       if (!root || !root.visible) continue;
       const info = root.userData.pick as PickInfo;

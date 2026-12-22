@@ -109,7 +109,8 @@ Mọi lệnh cần Node ≥ 20 (máy chủ dự án: Node 26 ở `C:\Program Fil
 | `npm run check` | typecheck + lint + unit test (Vitest) |
 | `npm run build` / `npm run preview` | Build tĩnh ra `dist/` / xem bản build ở :4173 |
 | `npm run e2e` | Playwright (tự build + preview); project `mobile-chromium` bắt buộc xanh |
-| `npm run assets:optimize` | Resize/nén ảnh trong `public/images` sang WebP ≤ 1024 px |
+| `node scripts/fetch-placeholders.mjs` | Tải ảnh placeholder (Lorem Picsum) + vẽ ảnh jumpscare; chạy `assets:optimize` sau đó |
+| `npm run assets:optimize` | Resize/nén ảnh trong `public/images` sang WebP ≤ 1024 px, ≤ 200 KB |
 | `node scripts/probe.mjs out.png [js] [query]` | Chụp scene headless để duyệt hình (cần preview đang chạy) |
 
 Debug: thêm `?debug=1` để có `window.__xmas`; `?tier=high|mid|low` ép mức hiệu năng.

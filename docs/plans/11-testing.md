@@ -96,3 +96,10 @@ Job `test` trong workflow (plan 12): `npm ci` → `npm run check` → `npx playw
 - Chưa có start screen (M5) nên `boot()` trong `tests/e2e/helpers.ts` chỉ chờ `ready`; có TODO gọi `skipStart()` + `setAnimationSpeed(8)`.
 - `scene.spec.ts` hiện chỉ lưu screenshot `test-results/scene.png` để duyệt bằng mắt, chưa dùng `toHaveScreenshot` (tuyết/đèn động → cần đóng băng thời gian trước khi làm baseline, để M6).
 - WebKit headless trên Windows có WebGL và đang chạy xanh; cơ chế skip-có-log vẫn giữ trong `skipIfNoWebGL`.
+
+## Ghi chú implement (Opus, 2026-12-22, M3)
+- Debug API thêm (qua `extendDebug` trong `main.ts`): `state()`, `reset()` (reset store + dựng lại vị trí thiệp/ngôi sao), `skipStart()` (no-op tới M5), `openCard(id)` (đợi rảnh; nếu đang mở thiệp khác thì đóng trước; `10` đi qua `tryOpenTop`), `closeOverlay()`, `overlayOpen()`, `starUnlocked()`, `toast(msg)`.
+- `tests/e2e/helpers.ts`: `boot()` giờ gọi `skipStart()` + `setAnimationSpeed(8)` (tắt bằng `{ skipStart: false }`), thêm `waitReady()` (sau `page.reload()`), `xmas(page, fn, arg)` (gọi `__xmas` có kiểu `XmasTestApi`), `tapAt`, `tapObject` (faceObject → screenPositionOf phải `visible` → touchscreen tap thật).
+- Toast tự ẩn bằng timer thật (không theo GSAP timeScale) để e2e chạy 8× vẫn đọc được.
+- `npm run e2e` dọn `test-results/` lúc bắt đầu; ảnh duyệt mắt `cards.png`/`card-overlay.png` chụp bằng `scripts/probe.mjs` sau khi chạy e2e.
+- Unit mới: `content.spec`, `store.spec` (jsdom cho `?reset=1`), `card-layout.spec`, `strings.spec`.

@@ -6,6 +6,10 @@ export interface BootOptions {
   /** Extra query params, e.g. { tier: 'high' }. */
   query?: Record<string, string>;
   readyTimeoutMs?: number;
+  /** Call __xmas.skipStart() + setAnimationSpeed(8) after ready (default true, plan 11). */
+  skipStart?: boolean;
+  /** Start from a clean state (?reset=1). Default true. */
+  reset?: boolean;
 }
 
 /** Collects page errors / console errors so tests can assert none happened. */
@@ -21,21 +25,96 @@ export function trackErrors(page: Page): string[] {
 /**
  * Open the app with the debug API and wait for `__xmas.ready`.
  * Returns false if the scene never became ready (e.g. no WebGL in headless WebKit).
- * TODO(M5): call __xmas.skipStart() and setAnimationSpeed(8) once the start screen exists.
+ * Then (unless skipStart: false) skips the start screen and speeds GSAP up 8× (plan 11).
  */
 export async function boot(page: Page, opts: BootOptions = {}): Promise<boolean> {
-  const params = new URLSearchParams({ debug: '1', reset: '1', ...opts.query });
+  const params = new URLSearchParams({ debug: '1', ...opts.query });
+  if (opts.reset !== false) params.set('reset', '1');
   await page.goto(`/?${params.toString()}`);
+  return waitReady(page, opts);
+}
+
+/** Wait for __xmas.ready (e.g. after page.reload()) and apply the standard test setup. */
+export async function waitReady(page: Page, opts: BootOptions = {}): Promise<boolean> {
   try {
     await expect
       .poll(() => page.evaluate(() => (window as Win).__xmas?.ready === true), {
         timeout: opts.readyTimeoutMs ?? 15_000,
       })
       .toBe(true);
-    return true;
   } catch {
     return false;
   }
+  if (opts.skipStart !== false) {
+    await page.evaluate(async () => {
+      const d = (window as unknown as { __xmas: XmasTestApi }).__xmas;
+      await d.skipStart();
+      d.setAnimationSpeed(8);
+    });
+  }
+  return true;
+}
+
+/** The subset of window.__xmas the e2e tests use. */
+export interface XmasTestApi {
+  ready: boolean;
+  skipStart(): Promise<void>;
+  setAnimationSpeed(mult: number): void;
+  screenPositionOf(name: string): { x: number; y: number; visible: boolean };
+  faceObject(name: string): Promise<void>;
+  rotateTo(yaw: number): void;
+  camera(): { yaw: number; pitch: number; distance: number };
+  gestureMode(): string;
+  state(): {
+    seed: number;
+    viewedCards: number[];
+    topUnlocked: boolean;
+    giftMap: Record<string, string>;
+    openedBoxes: string[];
+    muted: boolean;
+    seenHint: boolean;
+  };
+  reset(): void;
+  openCard(id: number): Promise<void>;
+  closeOverlay(): Promise<void>;
+  overlayOpen(): boolean;
+  starUnlocked(): boolean;
+}
+
+/** Run a function against window.__xmas in the page. */
+export function xmas<T>(
+  page: Page,
+  fn: (d: XmasTestApi, arg: unknown) => T | Promise<T>,
+  arg?: unknown,
+) {
+  return page.evaluate(
+    ([src, a]) => {
+      const f = new Function(`return (${src})`)() as (d: unknown, a: unknown) => unknown;
+      return f((window as unknown as { __xmas: unknown }).__xmas, a);
+    },
+    [fn.toString(), arg] as const,
+  ) as Promise<Awaited<T>>;
+}
+
+/** Real tap: touchscreen (iPhone contexts have touch); mouse click if touch is unavailable. */
+export async function tapAt(page: Page, x: number, y: number) {
+  try {
+    await page.touchscreen.tap(x, y);
+  } catch {
+    await page.mouse.click(x, y);
+  }
+}
+
+/**
+ * Rotate the tree so the named object faces the camera, then tap its real screen position
+ * (plan 11 `tapObject`). Returns the tapped position.
+ */
+export async function tapObject(page: Page, name: string) {
+  await xmas(page, (d, n) => d.faceObject(n as string), name);
+  const pos = await xmas(page, (d, n) => d.screenPositionOf(n as string), name);
+  expect(pos.visible, `${name} should be visible and pickable at its screen position`).toBe(true);
+  await tapAt(page, pos.x, pos.y);
+  return pos;
 }
 
 /** Skip the test on WebKit when WebGL is unavailable, logging the reason (plan 11). */

@@ -37,3 +37,11 @@ Key: `xmas-tree:v1`.
 - [ ] Đổi danh sách quà trong content (thêm/bớt kind) → giftMap tự sinh lại, không crash.
 - [ ] Safari private mode (localStorage throw) → fallback in-memory, console warn 1 lần.
 - [ ] Unit test đầy đủ cho store và rng.
+
+## Ghi chú implement (Opus, 2026-12-22, M3)
+- `src/state/store.ts`: `createStore(content, { storage?, debounceMs? })` trả về `Store` có đủ action/derived theo plan + `isCardViewed(id)`, `flush()` (gọi ở `pagehide`), `inMemory`. `subscribe(fn)` nhận `(state, prev)`.
+- `loadState(content, storage)` / `parseState(raw, content)`: sửa từng field hỏng thay vì bỏ cả state (viewedCards lọc id hợp lệ, openedBoxes lọc theo box có thật, `topUnlocked` chỉ giữ khi đủ 1..9). `version ≠ 1` hoặc JSON hỏng → state mới.
+- giftMap: `makeGiftMap(content, seed)` = shuffle các kind bằng `seededRng(seed ^ 0x9e3779b9)` (salt để không trùng chuỗi random với vị trí thiệp). `giftMapMatches()` kiểm đúng tập box id + mỗi kind đúng 1 lần; sai → sinh lại, giữ các field khác.
+- Storage: `safeStorage()` thử ghi probe khi khởi tạo; bất kỳ lần nào throw → chuyển hẳn sang Map trong bộ nhớ, `console.warn` đúng 1 lần.
+- `?reset=1`: `handleResetQuery()` xoá key rồi **`history.replaceState`** bỏ param (giữ `?debug=1`) thay vì redirect — boot tiếp ngay, reload sau đó giữ state (e2e dựa vào điều này).
+- Store ghi ngay 1 lần khi tạo (state mới/đã sửa được lưu luôn).

@@ -34,6 +34,11 @@ export interface XmasDebug {
     camera: SceneHandles['camera'];
     renderer: SceneHandles['renderer'];
   };
+  /*
+   * Added by M3 in main.ts via extendDebug (typed in tests/e2e/helpers.ts XmasTestApi):
+   * state(), reset(), skipStart() (no-op until M5), openCard(id), closeOverlay(), overlayOpen(),
+   * starUnlocked(), toast(msg).
+   */
   [key: string]: unknown;
 }
 

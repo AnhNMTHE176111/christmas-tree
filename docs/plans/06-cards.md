@@ -89,3 +89,16 @@
 ## Rủi ro & dự phòng
 - Thiệp bị tán cây che khi nhìn từ góc khác: `ρ = r(y)*1.06` + render thiệp sau particle (renderOrder 10) và `depthTest` giữ nguyên; nếu vẫn che, tăng lên 1.1.
 - Canvas texture chữ Việt cần font đã load: chờ `document.fonts.ready` trước khi vẽ texture (plan 10 đảm bảo).
+
+## Ghi chú implement (Opus, 2026-12-22, M3)
+File: `src/cards/{card-layout,card-texture,cards-3d,card-overlay,card-progress,cards-flow,star-burst}.ts`, CSS ở `src/ui/styles/ui.css`.
+- **Vị trí** (`layoutCards(seed)`, hàm thuần, có unit test 300 seed): giữ dải y/jitter/shuffle id theo plan; góc dùng slot `(i·4) mod 9` thay vì `i` — vẫn chia đều 9 góc nhưng 2 dải liền kề cách nhau 160°, vì với `i·40°` gần ngọn cây khoảng cách < 0,45 m. `ρ = max r(y) trên nửa dưới thiệp × 1.06` (`cardRadiusAt`) để mép dưới thiệp không cắm vào váy tầng bên dưới.
+- **Draw call**: 9 thiệp = **1 InstancedMesh** (ShaderMaterial 2 mặt; mặt trước lấy từ 1 canvas atlas 3×3 ô 396×512, mặt sau sọc đỏ-kem + viền vàng tính trong shader) + 1 `LineSegments` cho 9 dây + 1 `Points` cho glow "đã xem". Tổng scene 29 → 32 draw call. Mỗi thiệp vẫn có rig `Object3D` thật tên `card:<id>` (userData.pick, hit proxy 0.5×0.6) để picker/`screenPositionOf`/GSAP dùng như plan.
+- **Thiệp phía sau cây**: nón bên trong trong suốt ở viền nên thiệp phía sau lộ ra. Shader pha màu thiệp về màu tán tối (`CARD_HIDDEN_SHADE`) theo hướng thiệp so với camera → thiệp phía sau thành bóng tối trong tán. Thêm **pick occluder** (nón vô hình bán kính 0.5R trên layer PICKABLE, `userData.pickOccluder`) — picker dừng khi trúng nó, nên không tap xuyên cây trúng thiệp phía sau.
+- **Số thiệp**: Dancing Script 230 px (plan 120 px) màu `--red-deep` có viền — 120 px không đọc được ở khoảng cách mặc định. Texture vẽ ngay rồi vẽ lại sau `document.fonts.load(...)`/`fonts.ready` (timeout 4 s).
+- **Khung hình khi mở**: camera nhìn thấp hơn tâm thiệp 0.24 m (`CARD_FOCUS_LOOK_BELOW`) để thiệp nằm nửa trên, không bị panel che; thiệp 10 nhìn thấp hơn ngôi sao 0.7 m (`TOP_FOCUS_LOOK_BELOW`).
+- **Mở khóa**: chuỗi ăn mừng chạy **khi đóng thiệp thứ 9** (không đóng ngang thiệp người nhận đang đọc). Nếu reload khi đã đủ 9 mà chưa ăn mừng, `cards.start()` chạy lại chuỗi. Sau khi unlock, prev/next đi vòng 1..10. Chạm bất kỳ trong 2 s chờ sẽ huỷ việc tự quay về.
+- **Progress chip** có thêm trạng thái thứ 3 sau khi đọc thiệp 10: "Đã đọc hết 10 thiệp ❤". Chip giữ "Đã mở 9/9 thiệp" trong lúc thiệp 9 còn mở.
+- Overlay: `data-testid` theo plan 11 + `card-page`, `card-love` (nút "Yêu em ❤"). Vuốt trái/phải/xuống trên panel dùng `classifySwipe`; phím ←/→/Esc. Nền mờ chỉ là gradient nhẹ ở đáy để thấy thiệp 3D phía sau.
+- SFX: `createCardsFlow({ sfx })` có hook `'tap-bell' | 'card-open' | 'star-shine' | 'wrong-swipe'`, M5 chỉ cần truyền hàm phát âm. Ảnh thiệp được "làm nóng" cache ở `cards.start()` (TODO(M5) chuyển sang preload của plan 10).
+- Polish để M7: khi nở ở khoảng cách 3.2 m ngôi sao ×1.6 + halo + spot hơi cháy sáng; có thể giảm `STAR_BLOOM_SCALE` hoặc halo lúc mở thiệp 10.

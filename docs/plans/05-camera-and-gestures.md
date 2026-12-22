@@ -73,3 +73,8 @@ Sau 1,5 s vào scene, nếu `state.seenHint === false` và chưa có drag: hiệ
 - Picker: chỉ raycast layer 1 (`LAYER_PICKABLE`), hit proxy là mesh `material.visible=false` trên layer 1 (camera không render layer 1). Helper `addHitProxy(parent, 'box'|'sphere', size, scale=1.4)` cho thiệp/hộp ở M3/M4. `screenPositionOf().visible` = trong khung hình **và** pick tại điểm đó trúng đúng object (không bị che).
 - Controller: mặc định tap vào ngôi sao khi chưa có handler M3 → `star.shake()`. M3/M4 gắn logic qua `controller.setHandlers({...})` và `controller.setOverlayOpen(bool)`.
 - Hint lần đầu chưa làm (cần state `seenHint` của M3/plan 09); controller có sẵn callback `onFirstDrag`.
+
+## Ghi chú implement (Opus, 2026-12-22, M3)
+- Hint "Kéo để xoay cây": `src/ui/hint.ts` (`createDragHint(parent, onDone)`), lên lịch bằng `gsap.delayedCall` 1,5 s, hiện 3 s; `controller.onFirstDrag` gọi `dismiss()`; `onDone` → `store.setSeenHint()`. Không tạo khi `seenHint = true`.
+- Picker: hit trúng mesh có `userData.pickOccluder` → trả `null` (chặn mọi thứ phía sau). Plan 06 dùng một nón occluder trong tán; M4 nhớ đặt hộp quà ngoài nón này (bán kính đáy 0.75 m ở y = 0.42).
+- Yaw mặc định = `-θ` của thiệp 1 (`rig.setDefaultYaw` + `setYaw` lúc boot).
