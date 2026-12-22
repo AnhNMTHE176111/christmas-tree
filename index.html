@@ -12,18 +12,404 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="format-detection" content="telephone=no" />
     <title>Giáng sinh của em 🎄</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Dancing+Script:wght@700&display=swap"
     />
+    <!--
+      Critical CSS for the start screen (plan 10): it must paint before the JS bundle (and its CSS)
+      arrives, so it cannot use src/ui/styles/tokens.css. The values below mirror those tokens.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0b1026;
+      }
+      #start {
+        --s-bg-deep: #070b1f;
+        --s-bg-mid: #0b1026;
+        --s-bg-horizon: #1a2a5a;
+        --s-snow: #f4f7ff;
+        --s-gold: #ffd166;
+        --s-gold-deep: #e0a62a;
+        --s-red: #e63946;
+        --s-red-deep: #b4232f;
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        padding: calc(24px + env(safe-area-inset-top, 0px))
+          calc(24px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px))
+          calc(24px + env(safe-area-inset-left, 0px));
+        box-sizing: border-box;
+        color: var(--s-snow);
+        font-family:
+          'Be Vietnam Pro',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        text-align: center;
+        background:
+          radial-gradient(120% 60% at 50% 38%, rgba(255, 209, 102, 0.1), transparent 60%),
+          linear-gradient(
+            180deg,
+            var(--s-bg-deep) 0%,
+            var(--s-bg-mid) 55%,
+            var(--s-bg-horizon) 100%
+          );
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      #start[hidden] {
+        display: none;
+      }
+      #start .start-snow {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border-radius: 50%;
+        pointer-events: none;
+        will-change: transform;
+        animation: start-snow-fall linear infinite;
+      }
+      #start .start-snow--far {
+        width: 2px;
+        height: 2px;
+        animation-duration: 22s;
+        box-shadow:
+          0vw 92.1vh rgba(244, 247, 255, 0.64),
+          0vw -7.9vh rgba(244, 247, 255, 0.64),
+          21.1vw 72.9vh rgba(244, 247, 255, 0.73),
+          21.1vw -27.1vh rgba(244, 247, 255, 0.73),
+          32.9vw 75.2vh rgba(244, 247, 255, 0.81),
+          32.9vw -24.8vh rgba(244, 247, 255, 0.81),
+          54.3vw 68.5vh rgba(244, 247, 255, 0.77),
+          54.3vw -31.5vh rgba(244, 247, 255, 0.77),
+          81.7vw 24.2vh rgba(244, 247, 255, 0.67),
+          81.7vw -75.8vh rgba(244, 247, 255, 0.67),
+          70.8vw 69.8vh rgba(244, 247, 255, 0.56),
+          70.8vw -30.2vh rgba(244, 247, 255, 0.56),
+          68.4vw 46.8vh rgba(244, 247, 255, 0.87),
+          68.4vw -53.2vh rgba(244, 247, 255, 0.87),
+          80.7vw 12.3vh rgba(244, 247, 255, 0.72),
+          80.7vw -87.7vh rgba(244, 247, 255, 0.72),
+          92.3vw 68.9vh rgba(244, 247, 255, 0.77),
+          92.3vw -31.1vh rgba(244, 247, 255, 0.77),
+          57.7vw 91.2vh rgba(244, 247, 255, 0.87),
+          57.7vw -8.8vh rgba(244, 247, 255, 0.87),
+          37.2vw 33.5vh rgba(244, 247, 255, 0.84),
+          37.2vw -66.5vh rgba(244, 247, 255, 0.84),
+          33.2vw 15.3vh rgba(244, 247, 255, 0.65),
+          33.2vw -84.7vh rgba(244, 247, 255, 0.65),
+          42.8vw 29.5vh rgba(244, 247, 255, 0.88),
+          42.8vw -70.5vh rgba(244, 247, 255, 0.88),
+          55.7vw 72.9vh rgba(244, 247, 255, 0.86),
+          55.7vw -27.1vh rgba(244, 247, 255, 0.86),
+          5.9vw 27.3vh rgba(244, 247, 255, 0.74),
+          5.9vw -72.7vh rgba(244, 247, 255, 0.74),
+          50.9vw 42.1vh rgba(244, 247, 255, 0.61),
+          50.9vw -57.9vh rgba(244, 247, 255, 0.61),
+          90.9vw 5.5vh rgba(244, 247, 255, 0.67),
+          90.9vw -94.5vh rgba(244, 247, 255, 0.67),
+          34.4vw 66.4vh rgba(244, 247, 255, 0.87),
+          34.4vw -33.6vh rgba(244, 247, 255, 0.87),
+          51.5vw 16.6vh rgba(244, 247, 255, 0.69),
+          51.5vw -83.4vh rgba(244, 247, 255, 0.69),
+          28.4vw 36.4vh rgba(244, 247, 255, 0.69),
+          28.4vw -63.6vh rgba(244, 247, 255, 0.69),
+          33.3vw 53.2vh rgba(244, 247, 255, 0.76),
+          33.3vw -46.8vh rgba(244, 247, 255, 0.76),
+          23.3vw 90.6vh rgba(244, 247, 255, 0.7),
+          23.3vw -9.4vh rgba(244, 247, 255, 0.7);
+      }
+      #start .start-snow--near {
+        width: 4px;
+        height: 4px;
+        animation-duration: 13s;
+        box-shadow:
+          86.3vw 63.5vh 1px rgba(244, 247, 255, 0.51),
+          86.3vw -36.5vh 1px rgba(244, 247, 255, 0.51),
+          51.6vw 50.5vh 1px rgba(244, 247, 255, 0.53),
+          51.6vw -49.5vh 1px rgba(244, 247, 255, 0.53),
+          94vw 39.7vh 1px rgba(244, 247, 255, 0.53),
+          94vw -60.3vh 1px rgba(244, 247, 255, 0.53),
+          25.1vw 58.7vh 1px rgba(244, 247, 255, 0.44),
+          25.1vw -41.3vh 1px rgba(244, 247, 255, 0.44),
+          33.1vw 39.1vh 1px rgba(244, 247, 255, 0.55),
+          33.1vw -60.9vh 1px rgba(244, 247, 255, 0.55),
+          87.8vw 11.1vh 1px rgba(244, 247, 255, 0.56),
+          87.8vw -88.9vh 1px rgba(244, 247, 255, 0.56),
+          7.8vw 40.7vh 1px rgba(244, 247, 255, 0.4),
+          7.8vw -59.3vh 1px rgba(244, 247, 255, 0.4),
+          7.8vw 99.6vh 1px rgba(244, 247, 255, 0.41),
+          7.8vw -0.4vh 1px rgba(244, 247, 255, 0.41),
+          63.2vw 14.4vh 1px rgba(244, 247, 255, 0.47),
+          63.2vw -85.6vh 1px rgba(244, 247, 255, 0.47),
+          59.3vw 13.8vh 1px rgba(244, 247, 255, 0.58),
+          59.3vw -86.2vh 1px rgba(244, 247, 255, 0.58),
+          88.5vw 89.1vh 1px rgba(244, 247, 255, 0.57),
+          88.5vw -10.9vh 1px rgba(244, 247, 255, 0.57),
+          90.8vw 76.1vh 1px rgba(244, 247, 255, 0.43),
+          90.8vw -23.9vh 1px rgba(244, 247, 255, 0.43),
+          1vw 24.8vh 1px rgba(244, 247, 255, 0.38),
+          1vw -75.2vh 1px rgba(244, 247, 255, 0.38),
+          0.2vw 61.7vh 1px rgba(244, 247, 255, 0.42),
+          0.2vw -38.3vh 1px rgba(244, 247, 255, 0.42),
+          74.1vw 48.9vh 1px rgba(244, 247, 255, 0.53),
+          74.1vw -51.1vh 1px rgba(244, 247, 255, 0.53),
+          23.8vw 88.2vh 1px rgba(244, 247, 255, 0.42),
+          23.8vw -11.8vh 1px rgba(244, 247, 255, 0.42),
+          37.4vw 89.4vh 1px rgba(244, 247, 255, 0.39),
+          37.4vw -10.6vh 1px rgba(244, 247, 255, 0.39),
+          48.9vw 0.3vh 1px rgba(244, 247, 255, 0.58),
+          48.9vw -99.7vh 1px rgba(244, 247, 255, 0.58);
+      }
+      @keyframes start-snow-fall {
+        from {
+          transform: translate3d(0, 0, 0);
+        }
+        to {
+          transform: translate3d(-2vw, 100vh, 0);
+        }
+      }
+      #start .start-hill {
+        position: absolute;
+        left: -20%;
+        right: -20%;
+        bottom: -34vh;
+        height: 60vh;
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(
+          closest-side,
+          rgba(244, 247, 255, 0.24),
+          rgba(244, 247, 255, 0.07) 70%,
+          transparent
+        );
+      }
+      #start .start-inner {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 380px;
+        margin-top: -6vh;
+      }
+      #start .start-star {
+        width: 44px;
+        height: 44px;
+        margin-bottom: 6px;
+        color: var(--s-gold);
+        filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.85))
+          drop-shadow(0 0 26px rgba(255, 209, 102, 0.45));
+        animation: start-twinkle 2.6s ease-in-out infinite;
+      }
+      @keyframes start-twinkle {
+        50% {
+          transform: scale(0.88) rotate(8deg);
+          opacity: 0.8;
+        }
+      }
+      #start .start-title {
+        margin: 0;
+        font-family: 'Dancing Script', cursive;
+        font-weight: 700;
+        font-size: 44px;
+        line-height: 1.15;
+        color: var(--s-snow);
+        text-shadow:
+          0 0 18px rgba(255, 209, 102, 0.45),
+          0 2px 8px rgba(7, 11, 31, 0.6);
+        overflow-wrap: anywhere;
+      }
+      #start .start-title-name {
+        color: var(--s-gold);
+      }
+      #start .start-subtitle {
+        margin: 12px 0 0;
+        font-size: 15px;
+        line-height: 1.5;
+        opacity: 0.78;
+      }
+      #start .start-progress {
+        position: relative;
+        width: 200px;
+        height: 4px;
+        margin-top: 44px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(244, 247, 255, 0.14);
+      }
+      #start .start-progress-fill {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        transform-origin: left center;
+        transform: scaleX(0);
+        transition: transform 0.25s ease-out;
+        background: linear-gradient(90deg, var(--s-gold-deep), var(--s-gold));
+        box-shadow: 0 0 10px rgba(255, 209, 102, 0.7);
+      }
+      #start .start-percent {
+        min-height: 1.5em;
+        margin: 10px 0 0;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.7;
+      }
+      #start .start-button {
+        min-width: 216px;
+        min-height: 56px;
+        margin-top: 26px;
+        padding: 0 32px;
+        border: 1px solid rgba(255, 209, 102, 0.55);
+        border-radius: 999px;
+        font:
+          600 17px/1 'Be Vietnam Pro',
+          system-ui,
+          -apple-system,
+          sans-serif;
+        letter-spacing: 0.01em;
+        color: var(--s-snow);
+        background: linear-gradient(180deg, var(--s-red), var(--s-red-deep));
+        box-shadow:
+          0 10px 30px rgba(230, 57, 70, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        transition:
+          opacity 0.35s ease-out,
+          filter 0.35s ease-out,
+          transform 0.15s ease-out;
+      }
+      #start .start-button[aria-disabled='true'] {
+        opacity: 0.45;
+        filter: saturate(0.55);
+        box-shadow: none;
+        cursor: progress;
+      }
+      #start .start-button.is-preparing {
+        opacity: 0.8;
+        filter: none;
+        font-size: 15px;
+      }
+      #start .start-button.is-ready {
+        animation: start-pulse 1.8s ease-in-out infinite;
+      }
+      #start .start-button:active {
+        transform: scale(0.97);
+      }
+      #start .start-button:focus-visible {
+        outline: 2px solid var(--s-gold);
+        outline-offset: 4px;
+      }
+      @keyframes start-pulse {
+        0%,
+        100% {
+          box-shadow:
+            0 10px 30px rgba(230, 57, 70, 0.35),
+            0 0 0 0 rgba(255, 209, 102, 0.45),
+            inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+        50% {
+          box-shadow:
+            0 10px 30px rgba(230, 57, 70, 0.5),
+            0 0 0 12px rgba(255, 209, 102, 0),
+            inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+      }
+      #start .start-credit {
+        position: absolute;
+        left: 24px;
+        right: 24px;
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.4;
+        opacity: 0.5;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #start .start-snow--near {
+          display: none;
+        }
+        #start .start-snow--far {
+          animation-duration: 60s;
+        }
+        #start .start-star,
+        #start .start-button.is-ready {
+          animation: none;
+        }
+      }
+      @media (max-height: 600px) {
+        #start .start-title {
+          font-size: 36px;
+        }
+        #start .start-progress {
+          margin-top: 28px;
+        }
+      }
+      #fallback[hidden] {
+        display: none;
+      }
+    </style>
   </head>
   <body>
     <canvas id="scene" aria-label="Cây thông Giáng sinh 3D"></canvas>
     <div id="ui"></div>
-    <div id="start"></div>
+    <!-- Start screen (plan 10). Static markup so it shows before JS; src/ui/start-screen.ts drives it. -->
+    <div id="start" data-testid="start-screen" role="dialog" aria-labelledby="start-title">
+      <div class="start-snow start-snow--far" aria-hidden="true"></div>
+      <div class="start-snow start-snow--near" aria-hidden="true"></div>
+      <div class="start-hill" aria-hidden="true"></div>
+      <div class="start-inner">
+        <svg class="start-star" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M12 1.5l2.6 7.1 7.4.3-5.8 4.6 2 7.2L12 16.6l-6.2 4.1 2-7.2L2 8.9l7.4-.3z"
+          />
+        </svg>
+        <h1 id="start-title" class="start-title">
+          Giáng sinh của <span class="start-title-name" data-start-name>em</span>
+        </h1>
+        <p class="start-subtitle" data-start-subtitle>
+          Một cây thông, mười tấm thiệp, năm hộp quà.
+        </p>
+        <div
+          class="start-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+          aria-label="Đang tải"
+          data-testid="start-progress"
+        >
+          <div class="start-progress-fill" data-start-fill></div>
+        </div>
+        <p class="start-percent" data-testid="start-percent" aria-live="polite">Đang tải… 0%</p>
+        <button type="button" class="start-button" data-testid="start-button" aria-disabled="true">
+          Chạm để mở 🎄
+        </button>
+      </div>
+      <p class="start-credit" data-testid="music-credit"></p>
+    </div>
+    <!-- WebGL fallback (plan 10), filled by src/ui/fallback.ts. -->
+    <div id="fallback" data-testid="fallback" hidden></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

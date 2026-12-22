@@ -28,3 +28,119 @@ Không màn hình trắng; preload asset có tiến độ; một tap để vào 
 - [ ] Mạng 3G giả lập (Chrome devtools): không màn trắng, vẫn vào được < 15 s.
 - [ ] Tắt WebGL (Chrome flag) → fallback text hiển thị đủ 10 lời chúc.
 - [ ] e2e: start screen → tap → canvas hiển thị, `__xmas.ready === true`.
+
+## Ghi chú implement (Opus, 2026-12-22, M5 – phần start/loader/fallback, làm trong worktree riêng)
+
+Đã có (chưa nối vào `main.ts`, vì M4 đang sửa `main.ts` song song):
+- `index.html`: markup `#start` (`data-testid="start-screen"`) + CSS critical inline (nền gradient `--bg-*`, tuyết CSS 2 lớp 40 hạt bằng `box-shadow` theo `vw/vh`, đồi tuyết mờ, ngôi sao SVG, tiêu đề Dancing Script 44px, thanh tiến độ vàng, nút pill đỏ, credit `data-testid="music-credit"`) và `#fallback` (`hidden`). Màn start vẽ được khi JS chưa tải. Tôn trọng safe-area và `prefers-reduced-motion`. Ảnh: `docs/screenshots/start-screen.png` (đang tải) và `start-screen-ready.png` (nút đã bật).
+- `src/ui/start-screen.ts` – `createStartScreen({ recipientName, credit, onTap, reducedMotion })` → `setProgress(p, label?)`, `enableStart()`, `waitForTap()`, `showPreparing(pct)`, `onTap(cb)`, `hide()` (GSAP 500 ms fade + scale 1.05, `power2.in`), `hideNow()` (cho `skipStart`, đồng thời resolve `waitForTap`), `phase()`, `tapped()`.
+  - Nút **không** dùng thuộc tính `disabled` khi đang tải, chỉ `aria-disabled="true"` (mờ). Lý do: tap sớm vẫn phải là user gesture để unlock audio. Tap sớm → `onTap` chạy, nút hiện "Đang chuẩn bị… N%" tự cập nhật theo `setProgress`, `waitForTap()` đã resolve nên app tự vào khi tải xong. E2E kiểm `aria-disabled` thay vì `toBeDisabled()`.
+  - `onTap` gọi **đồng bộ** trong handler `pointerup` (touch/pen) hoặc `click` (chuột/bàn phím), chỉ 1 lần.
+- `src/loader.ts` – `preloadAssets({ images, fonts, audio, tasks, onProgress, timeoutMs })` (không bao giờ reject; trả `{ timedOut, failed }`), `weightedProgress` / `createProgressTracker` (thuần, test được), `settleWithTimeout` (10 s → coi như xong + `console.warn`), `collectImageUrls(content)` (ảnh thiệp + ảnh quà + `extra` là ảnh, đã qua `assetUrl`), `DEFAULT_FONTS`. Fonts tính chung nhóm "assets" 50 %. Nhóm rỗng tính là xong (không có audio vẫn tới 100 %). `tasks` chạy lần lượt, nhường main thread (`requestIdleCallback`/`setTimeout 0`) giữa các task.
+- `src/ui/fallback.ts` + `fallback.css` – `hasWebGL(createCanvas?)` (webgl2 → webgl → experimental-webgl, giải phóng context thử), `showFallback({ cards, recipientName })` (thông điệp plan 10 + danh sách 10 lời chúc, cuộn được, ẩn `#start` và canvas).
+- `strings.ts` thêm: `startTitlePrefix`, `startSubtitle`, `startButton`, `startLoadingAria`, `fallbackMessage` (câu đúng plan 10; `webglFallback` cũ giờ không dùng nữa, có thể xoá khi nối), `fallbackListIntro`, hàm `startLoadingLabel`, `startPreparingLabel`, `clampPercent`.
+- Unit: `tests/unit/loader.spec.ts`, `start-screen.spec.ts`, `fallback.spec.ts`.
+- E2E: `tests/e2e/start.spec.ts`, `tests/e2e/fallback.spec.ts` đang `test.skip(true, 'wired in integration')` → **xoá dòng skip khi nối**.
+
+Lệch plan (phương án nhỏ nhất):
+- Intro "pitch .4": `PITCH_MAX = 0.35` nên `flyTo` sẽ clamp về 0.35. Giữ nguyên clamp (không đổi config).
+- `__xmas.ready` nghĩa là "scene đã dựng + preload xong + đã render frame đầu" (màn start có thể vẫn đang hiện), để `boot()` trong helpers chờ `ready` rồi gọi `skipStart()` như hiện nay. Thêm `__xmas.started()` = đã qua màn start (tap hoặc skipStart).
+
+### Việc integrator cần làm
+
+**`tests/e2e/helpers.ts`**: `boot()`/`waitReady()` đã gọi `skipStart()` + `setAnimationSpeed(8)` sẵn (từ M3) – không cần đổi gì. Chỉ thêm vào `XmasTestApi`:
+```ts
+  started(): boolean;
+```
+
+**`src/main.ts`**:
+1. Bỏ hàm local `hasWebGL`/`showFallback`; import:
+```ts
+import { CAMERA_DEFAULT_PITCH, CAMERA_TARGET } from '@/config';
+import { collectImageUrls, DEFAULT_FONTS, preloadAssets } from '@/loader';
+import { hasWebGL, showFallback } from '@/ui/fallback';
+import { createStartScreen } from '@/ui/start-screen';
+```
+2. Nhánh không WebGL:
+```ts
+  if (!canvas || !hasWebGL()) {
+    showFallback({ cards: content.cards, recipientName: content.recipientName });
+    return;
+  }
+```
+3. Ngay sau đoạn đó (trước khi dựng scene, để thanh tiến độ có JS điều khiển sớm):
+```ts
+  const start = createStartScreen({
+    recipientName: content.recipientName,
+    credit: content.music.credit,
+    reducedMotion,
+    // Synchronous inside the tap's event handler: the only place iOS lets audio start.
+    onTap: () => audio.unlock(),
+  });
+```
+   (`reducedMotion` cần được tính trước đoạn này; `audio` là wrapper Howler của plan 08.)
+4. Sau khi dựng scene: `rig.setAutoRotate(false)` thay cho `rig.setAutoRotate(!reducedMotion)` ở đầu.
+5. Thay khối cuối (`// TODO(M5)` … `app.start(); cards.start(); hint?.schedule(); …ready = true`) bằng:
+```ts
+  // ---- Start screen gate (plan 10)
+  let started = false;
+  let skipped = false;
+  const enterScene = () => {
+    if (started) return;
+    started = true;
+    rig.setAutoRotate(!reducedMotion);
+    cards.start();
+    hint?.schedule();
+  };
+  const toDefault = (duration: number) =>
+    rig.flyTo({
+      target: CAMERA_TARGET,
+      distance: rig.getDefaultDistance(),
+      pitch: CAMERA_DEFAULT_PITCH,
+      duration,
+      ease: 'power3.out',
+    });
+
+  // Render behind the start screen from now on: compiles shaders and keeps the canvas warm.
+  app.start();
+  // Intro start pose (far + high), hidden by the start screen. Zero-duration tween = instant.
+  void rig.flyTo({ distance: 12, pitch: 0.4, duration: 0 });
+
+  const loading = preloadAssets({
+    images: collectImageUrls(content),
+    fonts: DEFAULT_FONTS,
+    audio: () => audio.load(), // resolves on Howler 'load' (plan 08)
+    tasks: [
+      () => app.renderer.compileAsync(app.scene, app.camera),
+      () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+    ],
+    onProgress: (p) => start.setProgress(p),
+  }).then(() => {
+    start.enableStart();
+    if (debug) debug.ready = true;
+  });
+
+  void (async () => {
+    await Promise.all([loading, start.waitForTap()]);
+    if (skipped) return;
+    await start.hide();
+    if (skipped) return;
+    await toDefault(reducedMotion ? 0.3 : 2);
+    if (!skipped) enterScene();
+  })();
+```
+6. Trong `extendDebug({...})` thay `skipStart` no-op bằng:
+```ts
+      // Hide the start screen instantly, skip the intro, keep audio off (never unlock it).
+      skipStart: async () => {
+        skipped = true;
+        start.hideNow();
+        await loading;
+        await toDefault(0);
+        enterScene();
+      },
+      started: () => started,
+```
+   (`start`, `loading`, `skipped`, `started`, `toDefault`, `enterScene` phải khai báo trước `extendDebug`, hoặc chuyển khối `extendDebug` xuống sau bước 5.)
+7. Xoá rule `.fallback` và `#start:empty` trong `src/ui/styles/base.css` (không còn dùng); `STRINGS.webglFallback` có thể xoá.
+8. Xoá `test.skip(true, 'wired in integration')` ở `tests/e2e/start.spec.ts` và `tests/e2e/fallback.spec.ts`, chạy `npm run e2e`.
