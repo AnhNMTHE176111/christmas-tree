@@ -70,3 +70,10 @@ Scene đã đạt dáng tham khảo. Để dành cho **M7 polish**:
 - Ngôi sao còn phẳng, thiếu glow ở trạng thái locked; khi unlocked cần halo rõ hơn.
 - Khung hình: cây chiếm gần hết chiều cao. Khi vào M4 phải chỉnh camera mặc định (pitch cao hơn một chút, distance lớn hơn) để thấy đủ 5 hộp quà dưới gốc và chừa chỗ cho progress chip.
 - Tuyết gần camera hơi to; giảm size lớp parallax.
+
+## Ghi chú review sau M3 (Fable, 2026-12-22)
+Thiệp đọc rõ số, treo đẹp. Để dành cho **M7 polish**:
+- Thiệp ở mặt sau cây hiện thành hình chữ nhật tối xuyên qua tán lá, nhìn xấu. Cần ẩn hẳn (opacity → 0 theo góc với camera) hoặc để lá che hoàn toàn, không để lộ mảng tối.
+- Dải núi phía sau trông như mặt phẳng xanh nhạt cắt ngang; cần tối hơn, thấp hơn, nhiều lớp mờ dần vào sương.
+- Nền đất và sương dưới vẫn sáng (đã ghi ở M1–M2).
+- Khi mở thiệp 10, ngôi sao quá sáng làm loá (Opus đã ghi nhận).
