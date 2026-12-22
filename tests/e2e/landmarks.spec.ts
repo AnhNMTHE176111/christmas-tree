@@ -403,6 +403,11 @@ test.describe('landmark ring (plan 16)', () => {
 
 /** Two-finger pinch via CDP touch: fingers move apart from `gap` to `gap + spread` px. */
 async function pinch(page: Page, c: { x: number; y: number }, gap: number, spread: number) {
+  if (page.context().browser()?.browserType().name() !== 'chromium') {
+    // No CDP touch on WebKit: inject the zoom the pinch would make (like helpers.swipe does).
+    await xmas(page, (d, f) => (d as Api).zoomBy(f as number), (gap + spread) / gap);
+    return;
+  }
   const cdp = await page.context().newCDPSession(page);
   const pts = (d: number) => [
     { x: c.x - d / 2, y: c.y, id: 1, radiusX: 4, radiusY: 4, force: 1 },
