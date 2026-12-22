@@ -50,6 +50,21 @@ async function tearOpen(page: Page, id: BoxId) {
   await expect(hint).toBeHidden();
 }
 
+/** Alpha of the Jungkook cut-out at its top-left corner and in the middle of the body. */
+function imageAlpha(page: Page) {
+  return page.getByTestId('reveal-image').evaluate((img: HTMLImageElement) => {
+    if (!img.complete || !img.naturalWidth) return null;
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const g = c.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(img, 0, 0);
+    const at = (fx: number, fy: number) =>
+      g.getImageData(Math.floor(c.width * fx), Math.floor(c.height * fy), 1, 1).data[3];
+    return { corner: at(0.01, 0.01), body: at(0.5, 0.55) };
+  });
+}
+
 async function closeReveal(page: Page) {
   await page.getByTestId('reveal-close').click();
   await expect(page.getByTestId('reveal-panel')).toBeHidden();
@@ -189,13 +204,19 @@ test.describe('gifts', () => {
           break;
         }
         case 'jungkook': {
+          // Legendary card pull: charge → burst → card → idle, then a tap bounces the card.
+          const legend = page.getByTestId('legend');
+          await expect(legend).toHaveAttribute('data-phase', 'idle');
+          await expect(legend).toHaveAttribute('data-seen', 'charge,burst,card,idle');
+          await expect(page.locator('.legend__fx')).toHaveCount(2);
+          // The cut-out has a transparent background and an opaque body.
+          await expect.poll(() => imageAlpha(page)).toEqual({ corner: 0, body: 255 });
+          const bounce = page.locator('.legend__bounce');
+          expect(await bounce.evaluate((e: HTMLElement) => e.style.transform)).toBe('');
+          await page.getByTestId('legend-card').click();
           await expect
-            .poll(() =>
-              panel.getByTestId('reveal-image').evaluate((i: HTMLImageElement) => i.naturalWidth),
-            )
-            .toBeGreaterThan(0);
-          await expect(page.locator('.hearts i')).toHaveCount(25);
-          await panel.getByTestId('reveal-image').click();
+            .poll(() => bounce.evaluate((e: HTMLElement) => e.style.transform))
+            .not.toBe('');
           break;
         }
         case 'chicken-feet': {
@@ -209,6 +230,9 @@ test.describe('gifts', () => {
 
       await closeReveal(page);
       expect((await xmas(page, (d) => d.state())).openedBoxes).toEqual([id]);
+      // Every reveal cleans up after itself: no stray nodes in the stage.
+      await expect(page.locator('.reveal-stage > *')).toHaveCount(0);
+      if (kind === 'jungkook') await expect(page.locator('.legend, .legend__fx')).toHaveCount(0);
       if (kind === 'toy') {
         expect(
           await page.evaluate(() => {
@@ -223,6 +247,176 @@ test.describe('gifts', () => {
       }
     });
   }
+
+  // Owner feedback 2026-12-22: the toy must sit in the middle of the phone screen (or of the free
+  // area above the panel when the panel is tall) and never leave the screen while it spins.
+  for (const vp of [
+    { width: 430, height: 932 },
+    { width: 375, height: 667 },
+  ]) {
+    test(`toy floats centred on ${vp.width}×${vp.height} and stays on screen`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await xmas(page, (d) => d.beginTear('box3'));
+      await tearOpen(page, 'box3');
+      const sample = () =>
+        page.evaluate(() => {
+          type V3 = {
+            x: number;
+            y: number;
+            clone(): V3;
+            set(x: number, y: number, z: number): V3;
+            applyMatrix4(m: unknown): V3;
+            project(c: unknown): V3;
+          };
+          type MeshLike = {
+            matrixWorld: unknown;
+            updateWorldMatrix(p: boolean, c: boolean): void;
+            geometry: {
+              boundingBox: { min: V3; max: V3; getCenter(v: V3): V3 };
+              computeBoundingBox(): void;
+              attributes: {
+                position: {
+                  count: number;
+                  getX(i: number): number;
+                  getY(i: number): number;
+                  getZ(i: number): number;
+                };
+              };
+            };
+          };
+          const d = (
+            window as unknown as {
+              __xmas: {
+                three: {
+                  scene: { getObjectByName(n: string): MeshLike | undefined };
+                  camera: unknown;
+                };
+              };
+            }
+          ).__xmas;
+          const mesh = d.three.scene.getObjectByName('gift-toy')!;
+          const cam = d.three.camera;
+          mesh.updateWorldMatrix(true, false);
+          const g = mesh.geometry;
+          g.computeBoundingBox();
+          const W = innerWidth;
+          const H = innerHeight;
+          const c = g.boundingBox
+            .getCenter(g.boundingBox.min.clone())
+            .applyMatrix4(mesh.matrixWorld)
+            .project(cam);
+          const p = g.attributes.position;
+          const v = g.boundingBox.min.clone();
+          let minX = Infinity,
+            maxX = -Infinity,
+            minY = Infinity,
+            maxY = -Infinity;
+          for (let i = 0; i < p.count; i++) {
+            v.set(p.getX(i), p.getY(i), p.getZ(i)).applyMatrix4(mesh.matrixWorld).project(cam);
+            const sx = ((v.x + 1) / 2) * W;
+            const sy = ((1 - v.y) / 2) * H;
+            minX = Math.min(minX, sx);
+            maxX = Math.max(maxX, sx);
+            minY = Math.min(minY, sy);
+            maxY = Math.max(maxY, sy);
+          }
+          const panel = document.querySelector('[data-testid="reveal-panel"]')!;
+          const layer = document.querySelector('[data-testid="reveal-layer"]')!;
+          const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
+          const panelTop = panel.getBoundingClientRect().top;
+          // Screen centre while the panel leaves ≥ 25 % of the height below it; for taller panels
+          // slide up (keeping that 25 %) until the middle of the free area above the panel.
+          const targetY = Math.min(H / 2, Math.max((pad + panelTop) / 2, panelTop - 0.25 * H));
+          return { cy: ((1 - c.y) / 2) * H, targetY, H, W, minX, maxX, minY, maxY, panelTop };
+        });
+      // Let the camera fly-in and the easing settle.
+      await expect
+        .poll(
+          async () => {
+            const s = await sample();
+            return Math.abs(s.cy - s.targetY) / s.H;
+          },
+          { timeout: 15_000 },
+        )
+        .toBeLessThan(0.08);
+      for (let k = 0; k < 10; k++) {
+        const s = await sample();
+        expect(Math.abs(s.cy - s.targetY) / s.H, JSON.stringify(s)).toBeLessThan(0.08);
+        expect(s.minX, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+        expect(s.maxX, JSON.stringify(s)).toBeLessThanOrEqual(s.W);
+        expect(s.minY, JSON.stringify(s)).toBeGreaterThanOrEqual(0);
+        // Not hidden behind the panel either.
+        expect(s.maxY, JSON.stringify(s)).toBeLessThanOrEqual(s.panelTop);
+        await page.waitForTimeout(200);
+      }
+      await closeReveal(page);
+    });
+  }
+
+  // Owner feedback 2026-12-22: the Jungkook card (+ the head popping out of it) sits in the middle
+  // of the free area above the panel on every phone size.
+  for (const vp of [
+    { width: 430, height: 932 },
+    { width: 375, height: 667 },
+  ]) {
+    test(`jungkook card centred in the free area on ${vp.width}×${vp.height}`, async ({ page }) => {
+      await page.setViewportSize(vp);
+      await xmas(page, (d) => d.beginTear('box4'));
+      await tearOpen(page, 'box4');
+      await expect(page.getByTestId('legend')).toHaveAttribute('data-phase', 'idle');
+      const sample = () =>
+        page.evaluate(() => {
+          const legend = document.querySelector<HTMLElement>('[data-testid="legend"]')!;
+          const card = document
+            .querySelector('[data-testid="legend-card"]')!
+            .getBoundingClientRect();
+          const panel = document.querySelector('[data-testid="reveal-panel"]')!;
+          const layer = document.querySelector('[data-testid="reveal-layer"]')!;
+          const pad = parseFloat(getComputedStyle(layer).paddingTop) || 0;
+          const pop = parseFloat(legend.style.getPropertyValue('--pop'));
+          const panelTop = panel.getBoundingClientRect().top;
+          return {
+            H: innerHeight,
+            W: innerWidth,
+            top: card.top - pop,
+            bottom: card.bottom,
+            left: card.left,
+            right: card.right,
+            target: (pad + panelTop) / 2,
+            pad,
+            panelTop,
+          };
+        });
+      await expect
+        .poll(async () => {
+          const s = await sample();
+          return Math.abs((s.top + s.bottom) / 2 - s.target) / s.H;
+        })
+        .toBeLessThan(0.08);
+      const s = await sample();
+      const info = JSON.stringify(s);
+      expect(Math.abs((s.left + s.right) / 2 - s.W / 2) / s.W, info).toBeLessThan(0.08);
+      expect(s.top, info).toBeGreaterThanOrEqual(s.pad - 1);
+      expect(s.bottom, info).toBeLessThanOrEqual(s.panelTop + 1);
+      expect(s.left, info).toBeGreaterThanOrEqual(0);
+      expect(s.right, info).toBeLessThanOrEqual(s.W);
+      expect(s.right - s.left, info).toBeGreaterThan(0.5 * s.W);
+      await closeReveal(page);
+    });
+  }
+
+  test('jungkook reveal respects reduced motion (debug flag)', async ({ page }) => {
+    await xmas(page, (d) => (d.flags.reducedMotion = true));
+    await xmas(page, (d) => d.beginTear('box4'));
+    await tearOpen(page, 'box4');
+    const legend = page.getByTestId('legend');
+    await expect(legend).toHaveClass(/is-reduced/);
+    await expect(legend).toHaveAttribute('data-seen', 'card,idle');
+    await expect(page.locator('.legend__fx')).toHaveCount(0);
+    await expect.poll(() => imageAlpha(page)).toEqual({ corner: 0, body: 255 });
+    await closeReveal(page);
+    await expect(page.locator('.reveal-stage > *')).toHaveCount(0);
+  });
 
   test('opening all 5 celebrates once', async ({ page }) => {
     // Five full tears: ~1 min locally, slower on CI's software GL.

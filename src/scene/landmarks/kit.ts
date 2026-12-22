@@ -1,8 +1,9 @@
 /**
  * Landmark kit (plan 16): the ONE shared helper of the background landmarks.
  *
- * FROZEN CONTRACT. This file is copied verbatim from docs/plans/16-background-landmarks.md (§4) and
- * must stay byte-identical in every worktree until the six tracks are merged.
+ * Copied from docs/plans/16-background-landmarks.md (§4), frozen while the six tracks worked in
+ * parallel. Changed by track A in the integration round (§17): plate first in the buffer +
+ * setLabelVisible, softer 112-triangle mound, plate kept on screen (|plateX| <= 2.5).
  *
  * Local frame of a landmark: +X = right as seen from the tree, +Y = up, +Z = towards the tree.
  * While building, y = 0 is the TOP of the snowy mound (the kit lifts everything by
@@ -49,6 +50,11 @@ export interface LandmarkBuild {
   /** Triangles drawn on low tier (core only). */
   coreTriangles: number;
   setTier(tier: PerfTier): void;
+  /**
+   * Show or hide the name plate (track A hides it unless the landmark faces the camera, so the
+   * plates of two neighbouring mounds never land on the same spot). No-op without a plate.
+   */
+  setLabelVisible(on: boolean): void;
   /** Optional per-frame hook; it must not allocate. Static landmarks omit it. */
   update?(time: number): void;
   dispose(): void;
@@ -67,7 +73,7 @@ export interface LandmarkModule {
 
 export const LANDMARK_MOUND_HEIGHT = 0.55;
 /** Triangles the kit adds in finish(): the mound always, the plate when a label is given. */
-export const LANDMARK_MOUND_TRIANGLES = 84;
+export const LANDMARK_MOUND_TRIANGLES = 112;
 export const LANDMARK_PLATE_TRIANGLES = 16;
 /** Geometry above the mound must stay inside |x| <= HALF_WIDTH, |z| <= PAD_B. */
 export const LANDMARK_HALF_WIDTH = 3.6;
@@ -77,7 +83,10 @@ export const LANDMARK_MAX_TOP = 6.75;
 export const LANDMARK_PAD_A = 4.0;
 export const LANDMARK_PAD_B = 1.95;
 export const LANDMARK_SNOW = '#e8efff';
-export const LANDMARK_SNOW_SHADE = '#c3d0ee';
+export const LANDMARK_SNOW_SHADE = '#8a9acb';
+/** Mound top and lower slope: dimmer and bluer than roof snow, so mounds read as night hills. */
+export const LANDMARK_SNOW_TOP = '#b4c1e4';
+export const LANDMARK_SNOW_FOOT = '#5a6a9e';
 export const LANDMARK_FONT = '"Be Vietnam Pro", "Segoe UI", Roboto, Arial, sans-serif';
 export const LANDMARK_SHEET_W = 1024;
 export const LANDMARK_SHEET_H = 256;
@@ -253,6 +262,7 @@ export class LandmarkKit {
   readonly random: () => number;
   private readonly core = bucket();
   private readonly extra = bucket();
+  private readonly plateBucket = bucket();
   private target: Bucket;
   private readonly frames: Frame[] = [];
   private frame: Frame;
@@ -478,11 +488,21 @@ export class LandmarkKit {
     this.frame = this.rootFrame();
     this.target = this.core;
     this.mound();
-    if (opts.label) this.plate(opts.label, plateX);
+    if (opts.label) {
+      // Beyond ±2.5 m the plate (at the front foot, nearer the camera) leaves a portrait screen.
+      plateX = Math.max(-2.5, Math.min(2.5, plateX));
+      // The plate goes FIRST in the buffer: hiding it is just a drawRange start offset.
+      this.target = this.plateBucket;
+      this.plate(opts.label, plateX);
+      this.target = this.core;
+    }
 
-    const { core, extra } = this;
+    const { core, extra, plateBucket } = this;
     const attribute = (key: keyof Bucket, size: number): BufferAttribute =>
-      new BufferAttribute(new Float32Array([...core[key], ...extra[key]]), size);
+      new BufferAttribute(
+        new Float32Array([...plateBucket[key], ...core[key], ...extra[key]]),
+        size,
+      );
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', attribute('pos', 3));
     geometry.setAttribute('normal', attribute('nor', 3));
@@ -505,11 +525,19 @@ export class LandmarkKit {
     group.name = name;
     group.add(mesh);
 
-    const coreVertices = core.pos.length / 3;
+    const plateVertices = plateBucket.pos.length / 3;
+    const coreVertices = plateVertices + core.pos.length / 3;
     const allVertices = coreVertices + extra.pos.length / 3;
+    let low = opts.tier === 'low';
+    let plateShown = true;
+    const applyRange = () => {
+      const start = plateShown ? 0 : plateVertices;
+      geometry.setDrawRange(start, (low ? coreVertices : allVertices) - start);
+    };
     const setTier = (tier: PerfTier): void => {
       setLandmarkTier(tier);
-      geometry.setDrawRange(0, tier === 'low' ? coreVertices : allVertices);
+      low = tier === 'low';
+      applyRange();
     };
     setTier(opts.tier);
 
@@ -519,6 +547,11 @@ export class LandmarkKit {
       triangles: allVertices / 3,
       coreTriangles: coreVertices / 3,
       setTier,
+      setLabelVisible: (on: boolean) => {
+        if (on === plateShown) return;
+        plateShown = on;
+        applyRange();
+      },
       dispose: () => {
         geometry.dispose();
         material.dispose();
@@ -618,29 +651,47 @@ export class LandmarkKit {
     ];
   }
 
-  /** Snowy mound: flat superellipse top at y = 0, skirt down to the ground (84 triangles). */
+  /**
+   * Snowy mound (112 triangles): flat superellipse top at y = 0, a rounded brow, a shoulder and a
+   * wider, bluer foot down to the ground. Radii wobble a little (seeded, never past the plate line)
+   * so the hill is not a clean pale mesa.
+   */
   private mound(): void {
-    const n = 28;
+    const n = 16;
     const growA = 0.4 + 0.15 * this.lift;
     const growB = 0.4 + 0.45 * this.lift;
+    const wobble = mulberry32(0x5eed + Math.round(this.lift * 100));
+    const jitter = Array.from({ length: n }, () => 0.8 + 0.2 * wobble());
     const ring = (i: number, grow: number, y: number): Vec3 => {
       const t = (i / n) * Math.PI * 2;
       const c = Math.cos(t);
       const s = Math.sin(t);
+      const g = grow * (jitter[i % n] ?? 1);
       return [
-        (LANDMARK_PAD_A + grow * growA) * Math.sign(c) * Math.sqrt(Math.abs(c)),
+        (LANDMARK_PAD_A + g * growA) * Math.sign(c) * Math.sqrt(Math.abs(c)),
         y,
-        (LANDMARK_PAD_B + grow * growB) * Math.sign(s) * Math.sqrt(Math.abs(s)),
+        (LANDMARK_PAD_B + g * growB) * Math.sign(s) * Math.sqrt(Math.abs(s)),
       ];
     };
+    // Profile from the top edge down: [outward growth share, depth share, colour].
+    const profile: ReadonlyArray<readonly [number, number, string]> = [
+      [0, 0, LANDMARK_SNOW_TOP],
+      [0.1, 0.1, LANDMARK_SNOW_TOP],
+      [0.38, 0.45, LANDMARK_SNOW_SHADE],
+      [1, 1, LANDMARK_SNOW_FOOT],
+    ];
     for (let i = 0; i < n; i++) {
-      const t0 = ring(i, 0, 0);
-      const t1 = ring(i + 1, 0, 0);
-      const b0 = ring(i, 1, -this.base);
-      const b1 = ring(i + 1, 1, -this.base);
-      this.put([0, 0, 0], t1, t0, LANDMARK_SNOW, {}, WHITE);
-      this.put(b1, b0, t0, LANDMARK_SNOW_SHADE, {}, WHITE);
-      this.put(b1, t0, t1, LANDMARK_SNOW_SHADE, {}, WHITE);
+      this.put([0, 0, 0], ring(i + 1, 0, 0), ring(i, 0, 0), LANDMARK_SNOW_TOP, {}, WHITE);
+      for (let k = 1; k < profile.length; k++) {
+        const [g0, d0] = profile[k - 1]!;
+        const [g1, d1, color] = profile[k]!;
+        const u0 = ring(i, g0, -this.base * d0);
+        const u1 = ring(i + 1, g0, -this.base * d0);
+        const l0 = ring(i, g1, -this.base * d1);
+        const l1 = ring(i + 1, g1, -this.base * d1);
+        this.put(l1, l0, u0, color, {}, WHITE);
+        this.put(l1, u0, u1, color, {}, WHITE);
+      }
     }
   }
 

@@ -9,64 +9,64 @@ import type { CardContent, Content, GiftKind } from './types';
 
 // Photos: the owner's own (Google Drive, 2026-12-22), resized to WebP by `npm run assets:optimize`.
 // Card 7 (top) is pre-cropped to 4:3 because the top card always uses the 'stack' layout.
-// TODO(owner): the wishes were written by Claude from what each photo shows; edit freely.
+// Titles and wishes: the owner's own text (2026-12-22), kept verbatim (slang included). '\n' = new line.
 // Layout 'side' = portrait 3:4 photo on the left; 'stack' = landscape 4:3 photo on top.
 const cards: CardContent[] = [
   {
     id: 1,
     layout: 'stack',
     image: '/images/cards/01.webp',
-    title: 'Chú gà bông của anh', // TODO(owner)
+    title: 'Phô tô bút', // owner's text (2026-12-22)
     message:
-      'Anh đeo kính râm cho ra dáng ngầu, nhưng em nhìn kỹ mà xem: mắt anh đâu có nhìn ống kính, toàn nhìn em thôi. Chiếc mũ gà bông ấy là món phụ kiện đáng yêu nhất thế giới, vì người đội nó là em.', // TODO(owner)
+      'Sự lưu manh của anh đã va phải khuôn mặt ngây thơ của nàng.\nChúc cho cáo già giựt được chùm nho xanh ná.', // owner's text
   },
   {
     id: 2,
     layout: 'stack',
     image: '/images/cards/02.webp',
-    title: 'Hai đội, một hàng ghế', // TODO(owner)
+    title: 'TBN 1-0 Argentina', // owner's text (2026-12-22)
     message:
-      'Anh mặc áo Tây Ban Nha, em mặc áo Argentina, vậy mà vẫn ngồi chung một hàng ghế. Đội nào thắng cũng được, vì người thắng lớn nhất hôm đó là anh: được ngồi cạnh em suốt cả buổi.', // TODO(owner)
+      'Anh có "1", em có "0"\nEm chổng mông, em lọt lưới\nAnh muốn cưới, em chưa cho\nThôi đừng lo, mình yêu tiếp', // owner's text
   },
   {
     id: 3,
     layout: 'side',
     image: '/images/cards/03.webp',
-    title: 'Cõng em đi khắp nơi', // TODO(owner)
+    title: 'Losing our baby faces together', // owner's text (2026-12-22)
     message:
-      'Bột màu dính đầy áo, cát dính đầy chân, hai đứa mặc quần đôi đỏ rực, còn em ngồi trên lưng anh giơ tay chiến thắng. Anh hứa sẽ cõng em thêm thật nhiều chặng đường nữa, mỏi mấy cũng không thả em xuống đâu.', // TODO(owner)
+      'Thít ghê... Mùa đông này uớc gì được quay lại thời trẻ để đi ăn bánh mình cổng trường ha', // owner's text
   },
   {
     id: 4,
     layout: 'stack',
     image: '/images/cards/04.webp',
-    title: 'Nắng chiều hôm ấy', // TODO(owner)
+    title: 'Mặt trời soi mặt trăng và mặt mo', // owner's text (2026-12-22)
     message:
-      'Một cánh cổng cổ kính, chút nắng vàng cuối ngày, và em đứng cạnh anh với bím tóc dài. Chẳng có gì đặc biệt cả, vậy mà anh nhớ mãi. Anh mong mình còn thật nhiều buổi chiều bình yên như thế, cùng nhau.', // TODO(owner)
+      'Chinh hái ghê :v\nMùa đông năm nay có thể rét về thể xác, nhưng sự ấm áp của Nguyệt vẫn phả nóng gáy tui~\nChúc đằng ấy luôn giữ được lửa và hơi ấm tình iu này cùng tui nhá ❤️', // owner's text
   },
   {
     id: 5,
     layout: 'side',
     image: '/images/cards/05.webp',
-    title: 'Một chút máu, cả trái tim', // TODO(owner)
+    title: 'Một chút máu, cả trái tim', // owner's text (2026-12-22)
     message:
-      'Hôm đó hai đứa cùng đi hiến máu, mỗi người một miếng bông dán trên tay, ngồi ăn bánh uống sữa như hai đứa trẻ được thưởng. Anh tự hào về em lắm. Máu thì anh chia cho người lạ một ít, còn trái tim thì anh để dành hết cho em.', // TODO(owner)
+      'Kakaka hình như năm nay chưa đi hiến máu, Nguyệt cũng chẳng đi với ai.\nChúc cho đôi ta sang năm cùng khỏe mạnh và lại cùng nhau đi hiến máu cứu ngừi nhá', // owner's text
   },
   {
     id: 6,
     layout: 'side',
     image: '/images/cards/06.webp',
-    title: 'Người mẫu phía sau', // TODO(owner)
+    title: 'Tôi đẹp trai', // owner's text (2026-12-22)
     message:
-      'Em chụp selfie nghiêm túc, còn anh ở phía sau vuốt tóc tạo dáng như người mẫu. Anh chỉ cần được ở trong khung hình của em như thế: không cần đứng giữa, chỉ cần ở ngay sau lưng, để lúc nào em quay lại cũng thấy anh.', // TODO(owner)
+      'Chọn ảnh này vì ảnh đẹp trai. Hết.\nChúc Nguyệt luôn sỡ hữu vẻ đẹp nam thần này mãi mãi.', // owner's text
   },
   {
     id: 7,
     layout: 'stack',
     image: '/images/cards/07.webp',
-    title: 'Thiệp cuối cùng', // TODO(owner)
+    title: 'Chụt Chụt', // owner's text (2026-12-22)
     message:
-      'Đây là tấm ảnh anh thích nhất, nên anh treo nó lên đỉnh cây. Em có để ý không, lần nào em thơm lên má, anh cũng cười ngố y như thế này. Chúc em một Giáng sinh thật ấm, thật vui. Cảm ơn em vì đã ở đây, năm nay và những năm sau nữa. Merry Christmas, Nguyệt của anh.', // TODO(owner)
+      'Zậy là 1 mùa Noel nữa lại tới zà chúng ta đang ở bên nhau.\nChúc em một Giáng sinh thật ấm, thật vui. Cảm ơn em vì đã ở đây, năm nay và những năm sau nữa. Merry Christmas, Nguyệt của anh.', // owner's text
   },
 ];
 
@@ -131,7 +131,8 @@ export const content: Content = {
       kind: 'jungkook',
       title: 'Jungkook phiên bản giấy',
       caption: 'Anh không mời được bản thật, nên đây là bản anh in được. Tim vẫn thật nhé.',
-      image: '/images/gifts/jungkook.webp', // TODO(owner): real photo
+      // Real photo is in (owner, 2026-12-22; was TODO(owner)): background removed, transparent WebP.
+      image: '/images/gifts/jungkook.webp',
     },
     {
       kind: 'chicken-feet',
@@ -149,6 +150,19 @@ export const content: Content = {
     loopStart: BGM_LOOP_START,
     loopEnd: BGM_LOOP_END,
     credit: BGM_CREDIT,
+  },
+  // Background ring around the tree (plan 16): LED sign + 5 places that matter to us.
+  // TODO(owner): edit the LED sign text and the name plates of the places here.
+  backdrop: {
+    sign: { line1: 'Merry Christmas', line2: 'Nguyệt' }, // line2 defaults to recipientName
+    showLabels: true,
+    labels: {
+      'thang-long-capital': 'Thăng Long\nCapital',
+      'fpt-university': 'Đại học\nFPT',
+      'dai-hoc-cong-doan': 'Đại học\nCông đoàn',
+      'tay-ho-riverview': 'Tây Hồ\nRiverview',
+      homestay: 'Homestay',
+    },
   },
 };
 

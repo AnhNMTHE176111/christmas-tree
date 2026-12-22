@@ -1,15 +1,18 @@
-import type { Object3D } from 'three';
+import type { Object3D, PerspectiveCamera } from 'three';
 import type { SharedUniforms } from '@/scene/app-scene';
 import type { GiftContent } from '@/types';
 
 /** Sound hooks used by the gift flow (plan 08 wires real audio in M5). */
-export type GiftSfx = 'tap-bell' | 'paper-tear' | 'wrong-swipe' | 'gift-pop' | 'jumpscare';
+export type GiftSfx =
+  'tap-bell' | 'paper-tear' | 'wrong-swipe' | 'gift-pop' | 'jumpscare' | 'reveal-legendary';
 
 /** Lets a reveal float a small 3D object above the opened box (plan 07, used by `toy`). */
 export interface RevealScene3D {
   /** Anchor above the opened box (moves with it). Children are removed by the reveal itself. */
   anchor: Object3D;
   shared: SharedUniforms;
+  /** The scene camera (reveals that place 3D objects in screen terms project through it). */
+  camera: PerspectiveCamera;
   /** Per-frame callback while mounted; returns an unsubscribe function. */
   onFrame(cb: (dt: number, time: number) => void): () => void;
 }

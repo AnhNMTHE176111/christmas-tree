@@ -149,6 +149,11 @@ export const CAMERA_DEFAULT_DISTANCE = 7.2;
 export const CAMERA_DEFAULT_PITCH = 0.1;
 export const PITCH_MIN = -0.15;
 export const PITCH_MAX = 0.35;
+/**
+ * Lowest camera height above the ground (m). Pitching down while zoomed out used to sink the camera
+ * below the ground disc (single-sided, so it vanished and the sky showed underneath).
+ */
+export const CAMERA_MIN_HEIGHT = 0.6;
 export const DISTANCE_MIN = 4.5;
 /** Plan 05 had 10; the fitted default on a 430×932 viewport needs ≈ 12.2 to frame all 5 boxes. */
 export const DISTANCE_MAX = 12.5;
@@ -337,5 +342,16 @@ export const GIFT_TAP_HINT_DELAY_MS = 380;
 // Reveals (plan 07)
 export const JUMPSCARE_S = 1.5;
 export const JUMPSCARE_REDUCED_S = 0.8;
-export const TOY_FLOAT = { height: 0.42, scale: 0.85, spin: 0.6, wobble: 0.08, color: '#f6a5c0' };
-export const HEARTS_COUNT = 25;
+/**
+ * Toy reveal (plan 07). Placed every frame so its centre projects to the middle of the phone screen
+ * (or of the free area above the panel), `fit.distance` m in front of the camera (in front of the
+ * opened box), and sized to fit: `fit` fractions are of the free half
+ * height / screen width; `tilt` covers wobble + some drag tilt. `light` = baked studio light.
+ */
+export const TOY_FLOAT = {
+  spin: 0.6,
+  wobble: 0.08,
+  color: '#c68a62',
+  fit: { distance: 2.4, fillHeight: 0.78, fillWidth: 0.9, tilt: 0.2, bob: 0.04 },
+  light: { ambient: 0.1, key: 0.7, fill: 0.1, spec: 0.25, rim: 0.2 },
+};

@@ -1,4 +1,5 @@
 /** Shared types. Content schema: plan 02. */
+import type { LandmarkSlug } from '@/scene/landmarks/kit';
 
 export type SwipeDir = 'up' | 'down' | 'left' | 'right';
 
@@ -59,6 +60,16 @@ export interface MusicContent {
   credit: string;
 }
 
+/** Background ring around the tree (plan 16 §5.3). */
+export interface BackdropContent {
+  /** LED sign behind the tree: line 1 arches over the star, line 2 (default: recipientName). */
+  sign: { line1: string; line2?: string };
+  /** false = no wooden name plates at the foot of the landmarks. */
+  showLabels: boolean;
+  /** Name-plate text per landmark; '\n' starts the second line (≤ 2 lines, ≤ 11 chars each). */
+  labels: Record<LandmarkSlug, string>;
+}
+
 export interface Content {
   recipientName: string;
   /** Exactly 10, ids 1..10. */
@@ -68,4 +79,5 @@ export interface Content {
   /** Exactly 5, each kind once; mapped onto boxes at runtime (plan 09). */
   gifts: GiftContent[];
   music: MusicContent;
+  backdrop: BackdropContent;
 }
