@@ -337,5 +337,17 @@ export const GIFT_TAP_HINT_DELAY_MS = 380;
 // Reveals (plan 07)
 export const JUMPSCARE_S = 1.5;
 export const JUMPSCARE_REDUCED_S = 0.8;
-export const TOY_FLOAT = { height: 0.42, scale: 0.85, spin: 0.6, wobble: 0.08, color: '#f6a5c0' };
+/**
+ * Toy reveal (plan 07). Placed every frame so its centre projects to the middle of the phone screen
+ * (or of the free area above the panel), `fit.distance` m in front of the camera (in front of the
+ * opened box), and sized to fit: `fit` fractions are of the free half
+ * height / screen width; `tilt` covers wobble + some drag tilt. `light` = baked studio light.
+ */
+export const TOY_FLOAT = {
+  spin: 0.6,
+  wobble: 0.08,
+  color: '#c68a62',
+  fit: { distance: 2.4, fillHeight: 0.78, fillWidth: 0.9, tilt: 0.2, bob: 0.04 },
+  light: { ambient: 0.1, key: 0.7, fill: 0.1, spec: 0.25, rim: 0.2 },
+};
 export const HEARTS_COUNT = 25;

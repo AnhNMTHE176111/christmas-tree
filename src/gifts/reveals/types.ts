@@ -1,4 +1,4 @@
-import type { Object3D } from 'three';
+import type { Object3D, PerspectiveCamera } from 'three';
 import type { SharedUniforms } from '@/scene/app-scene';
 import type { GiftContent } from '@/types';
 
@@ -10,6 +10,8 @@ export interface RevealScene3D {
   /** Anchor above the opened box (moves with it). Children are removed by the reveal itself. */
   anchor: Object3D;
   shared: SharedUniforms;
+  /** The scene camera (reveals that place 3D objects in screen terms project through it). */
+  camera: PerspectiveCamera;
   /** Per-frame callback while mounted; returns an unsubscribe function. */
   onFrame(cb: (dt: number, time: number) => void): () => void;
 }

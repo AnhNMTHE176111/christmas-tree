@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { Group, type Object3D } from 'three';
+import { Group, type Object3D, type PerspectiveCamera } from 'three';
 import {
   BOX_INNER_GLOW_SIZE,
   BOX_SIZE,
@@ -50,6 +50,8 @@ export interface GiftsFlowDeps {
   /** #ui layer. */
   uiRoot: HTMLElement;
   shared: SharedUniforms;
+  /** Scene camera (handed to reveals that place 3D objects on screen). */
+  camera: PerspectiveCamera;
   /** app.tick (per-frame callbacks for reveal 3D objects). */
   tick(cb: (dt: number, time: number) => void): () => void;
   /** World root (hosts the big "all gifts opened" confetti). */
@@ -383,7 +385,7 @@ export function createGiftsFlow(deps: GiftsFlowDeps): GiftsFlow {
     const a = anchor;
     reveal = REVEALS[kind]();
     await host.open(reveal, gift, {
-      scene3d: { anchor: a, shared: deps.shared, onFrame: deps.tick },
+      scene3d: { anchor: a, shared: deps.shared, camera: deps.camera, onFrame: deps.tick },
       sfx,
       vibrate,
       reducedMotion: deps.reducedMotion(),
