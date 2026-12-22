@@ -131,7 +131,8 @@ export const content: Content = {
       kind: 'jungkook',
       title: 'Jungkook phiên bản giấy',
       caption: 'Anh không mời được bản thật, nên đây là bản anh in được. Tim vẫn thật nhé.',
-      image: '/images/gifts/jungkook.webp', // TODO(owner): real photo
+      // Real photo is in (owner, 2026-12-22; was TODO(owner)): background removed, transparent WebP.
+      image: '/images/gifts/jungkook.webp',
     },
     {
       kind: 'chicken-feet',

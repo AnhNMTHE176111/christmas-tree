@@ -3,7 +3,8 @@ import type { SharedUniforms } from '@/scene/app-scene';
 import type { GiftContent } from '@/types';
 
 /** Sound hooks used by the gift flow (plan 08 wires real audio in M5). */
-export type GiftSfx = 'tap-bell' | 'paper-tear' | 'wrong-swipe' | 'gift-pop' | 'jumpscare';
+export type GiftSfx =
+  'tap-bell' | 'paper-tear' | 'wrong-swipe' | 'gift-pop' | 'jumpscare' | 'reveal-legendary';
 
 /** Lets a reveal float a small 3D object above the opened box (plan 07, used by `toy`). */
 export interface RevealScene3D {

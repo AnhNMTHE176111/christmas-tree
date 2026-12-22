@@ -7,6 +7,7 @@ export const SFX_NAMES = [
   'paper-tear',
   'gift-pop',
   'jumpscare',
+  'reveal-legendary',
 ] as const;
 
 export type SfxName = (typeof SFX_NAMES)[number];

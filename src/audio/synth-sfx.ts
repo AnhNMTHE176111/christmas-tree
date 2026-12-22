@@ -367,6 +367,48 @@ export function getRecipe(name: SfxName, variant = 0): SynthRecipe {
           },
         ],
       };
+    case 'reveal-legendary':
+      // Gacha "legendary pull" (Jungkook reveal): 0.55 s rising shimmer (noise + sine riser) that
+      // lands on the burst with a whoosh, a bright E-major chime and a sparkling arpeggio on top.
+      return {
+        level: 0.55,
+        echo: { delay: 0.14, feedback: 0.32, mix: 0.35, tail: 0.35 },
+        voices: [
+          {
+            wave: 'noise',
+            start: 0,
+            dur: 0.56,
+            gain: 0.35,
+            env: { attack: 0.5, decay: Infinity, release: 0.04 },
+            filter: { type: 'bandpass', freq: [700, 7000], q: 1.6 },
+          },
+          {
+            wave: 'sine',
+            start: 0,
+            dur: 0.56,
+            freq: [330, 1320],
+            gain: 0.22,
+            env: { attack: 0.45, decay: Infinity, release: 0.04 },
+          },
+          {
+            wave: 'noise',
+            start: 0.55,
+            dur: 0.4,
+            gain: 0.4,
+            env: { attack: 0.004, decay: 0.12, release: 0.05 },
+            filter: { type: 'lowpass', freq: [9000, 1200], q: 0.7 },
+          },
+          ...['E5', 'G#5', 'B5', 'E6'].map((n) => ({
+            wave: 'sine' as const,
+            start: 0.55,
+            dur: 1.0,
+            freq: noteHz(n),
+            gain: 0.3,
+            env: { attack: 0.004, decay: 0.32, release: 0.08 },
+          })),
+          ...arpeggio(['B6', 'E7', 'G#7', 'B7'], 0.62, 0.055, 0.4, 0.16, 0.1),
+        ],
+      };
   }
 }
 
