@@ -248,23 +248,44 @@ export const GIFT_ICONS: Record<GiftKind, string> = {
   'chicken-feet': '🍗',
 };
 
-const iconCache = new Map<GiftKind, CanvasTexture>();
+export interface IconAtlas {
+  texture: CanvasTexture;
+  /** Atlas rect of a gift kind's emoji. */
+  cellOf(kind: GiftKind): UvRect;
+}
 
-export function giftIconTexture(kind: GiftKind): CanvasTexture {
-  const cached = iconCache.get(kind);
-  if (cached) return cached;
+/**
+ * All gift emoji in one texture (one draw call for every floating icon, see sprite-batch.ts).
+ * Drawn once up front so opening a gift never creates / uploads a texture mid-animation.
+ */
+export function createGiftIconAtlas(): IconAtlas {
+  const kinds = Object.keys(GIFT_ICONS) as GiftKind[];
   const s = 128;
+  const cols = 3;
+  const rows = Math.ceil(kinds.length / cols);
   const c = document.createElement('canvas');
-  c.width = c.height = s;
+  c.width = cols * s;
+  c.height = rows * s;
   const g = c.getContext('2d')!;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.font = `${Math.round(s * 0.72)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
   g.shadowColor = 'rgba(255, 209, 102, 0.9)';
   g.shadowBlur = 14;
-  g.fillText(GIFT_ICONS[kind], s / 2, s / 2 + 6);
-  const tex = new CanvasTexture(c);
-  tex.colorSpace = SRGBColorSpace;
-  iconCache.set(kind, tex);
-  return tex;
+  const cells = new Map<GiftKind, UvRect>();
+  kinds.forEach((kind, i) => {
+    const col = i % cols;
+    const row = Math.floor(i / cols);
+    g.fillText(GIFT_ICONS[kind], col * s + s / 2, row * s + s / 2 + 6);
+    // flipY: canvas row 0 is the top of the texture (v = 1).
+    cells.set(kind, {
+      u0: (col * s) / c.width,
+      u1: ((col + 1) * s) / c.width,
+      v0: 1 - ((row + 1) * s) / c.height,
+      v1: 1 - (row * s) / c.height,
+    });
+  });
+  const texture = new CanvasTexture(c);
+  texture.colorSpace = SRGBColorSpace;
+  return { texture, cellOf: (kind) => cells.get(kind)! };
 }

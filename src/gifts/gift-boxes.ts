@@ -10,13 +10,13 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  NormalBlending,
   PlaneGeometry,
   PointLight,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
   TorusGeometry,
-  type Texture,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -43,10 +43,11 @@ import {
   createGlowTexture,
   createGroundGlowTexture,
   createPatternAtlas,
-  giftIconTexture,
+  createGiftIconAtlas,
   WHITE_CELL,
   type UvRect,
 } from './gift-textures';
+import { createSpriteBatch } from './sprite-batch';
 
 /** Lid overlaps the body by this much (it sits over the top edge like a real box lid). */
 const LID_OVERLAP = 0.03;
@@ -408,6 +409,29 @@ export function createGiftBoxes(opts: GiftBoxesOptions): GiftBoxesHandle {
   ground.renderOrder = -1;
   group.add(ground);
 
+  // Opened-box glows and emoji icons: one draw call each for all boxes (the Sprites above are only
+  // animation rigs; see sprite-batch.ts). Was 2 draw calls per opened box.
+  const iconAtlas = createGiftIconAtlas();
+  const glowBatch = createSpriteBatch({
+    name: 'gift-glows',
+    sprites: boxes.map((b) => b.innerGlow),
+    parent: group,
+    map: glowTex,
+    color: COLORS.gold,
+    blending: AdditiveBlending,
+  });
+  const iconBatch = createSpriteBatch({
+    name: 'gift-icons',
+    sprites: boxes.map((b) => b.icon),
+    parent: group,
+    map: iconAtlas.texture,
+    blending: NormalBlending,
+    cellOf: (_s, i) => {
+      const kind = boxes[i]!.kind;
+      return kind ? iconAtlas.cellOf(kind) : null;
+    },
+  });
+
   const byId = new Map(boxes.map((b) => [b.id, b]));
   const tmpM = new Matrix4();
 
@@ -469,15 +493,6 @@ export function createGiftBoxes(opts: GiftBoxesOptions): GiftBoxesHandle {
     b.bow.visible = !b.opened;
   }
 
-  function setIconKind(b: GiftBox, kind: GiftKind | null) {
-    const mat = b.icon.material as SpriteMaterial;
-    const tex: Texture | null = kind ? giftIconTexture(kind) : null;
-    if (mat.map !== tex) {
-      mat.map = tex;
-      mat.needsUpdate = true;
-    }
-  }
-
   function applyOpenedVisuals(b: GiftBox) {
     b.innerGlow.visible = b.opened;
     b.innerGlow.scale.setScalar(BOX_INNER_GLOW_SIZE);
@@ -486,7 +501,6 @@ export function createGiftBoxes(opts: GiftBoxesOptions): GiftBoxesHandle {
     b.icon.position.y = ICON_Y;
     b.icon.scale.setScalar(BOX_ICON_SIZE);
     (b.icon.material as SpriteMaterial).opacity = 1;
-    setIconKind(b, b.kind);
   }
 
   const handle: GiftBoxesHandle = {
@@ -564,6 +578,8 @@ export function createGiftBoxes(opts: GiftBoxesOptions): GiftBoxesHandle {
           (b.icon.material as SpriteMaterial).rotation = 0.12 * Math.sin(time * 1.1 + b.phase);
         }
       }
+      glowBatch.update();
+      iconBatch.update();
     },
   };
 
